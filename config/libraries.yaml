@@ -1,0 +1,43 @@
+# The library set for the expansion. PENDING -- see preregistration.md and
+# TASK0_LIBRARY_SELECTION.md in the predecessor repository.
+#
+# Author: Raj
+# License: MIT
+#
+# The four benchmark libraries plus GB1 are fixed: they are the published corpus and the
+# expansion extends rather than replaces it. The remaining eleven are NOT yet chosen, and
+# choosing them arbitrarily would defeat the purpose -- the whole point of the expansion is
+# to break the density x size x budget-fraction collinearity, and twelve arbitrary libraries
+# are twelve more points on the same line. They are selected by
+# mldex.landscape.select_libraries, which minimises the worst pairwise |rho| among the
+# covariates, once every candidate's DMS table is available.
+source:
+  repository: ProteinGym
+  release: "1.3"
+  archive: DMS_ProteinGym_substitutions.zip
+  retrieved: PENDING
+  md5: PENDING
+
+pinned:
+  - {name: GFP,  dms_id: GFP_AEQVI_Sarkisyan_2016,                       assay: fluorescence, design: scan}
+  - {name: PHOT, dms_id: PHOT_CHLRE_Chen_2023,                           assay: fluorescence, design: scan}
+  - {name: RASK, dms_id: RASK_HUMAN_Weng_2022_binding-DARPin_K55,        assay: binding,      design: scan}
+  - {name: YAP1, dms_id: YAP1_HUMAN_Araya_2012,                          assay: binding,      design: scan}
+  - {name: GB1,  dms_id: SPG1_STRSG_Wu_2016,                             assay: binding,      design: combinatorial}
+
+candidates_documented_locally:
+  - {dms_id: SPG1_STRSG_Olson_2014,          assay: binding,      design: scan_pairs}
+  - {dms_id: GCN4_YEAST_Staller_2018,        assay: binding,      design: scan}
+  - {dms_id: D7PM05_CLYGR_Somermeyer_2022,   assay: fluorescence, design: scan}
+  - {dms_id: Q6WV12_9MAXI_Somermeyer_2022,   assay: fluorescence, design: scan}
+  - {dms_id: Q8WTC7_9CNID_Somermeyer_2022,   assay: fluorescence, design: scan}
+
+selection:
+  k: 16
+  objective: minimise_worst_abs_spearman
+  covariates: [size, density_per_1e5, epistasis_rank, local_optima_per_1e5,
+               navigability, seed_to_target_median]
+  constraints:
+    min_combinatorial: 8
+    min_per_assay_type: 2
+  achieved_worst_abs_rho: PENDING

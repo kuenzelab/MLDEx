@@ -1,0 +1,73 @@
+# The single locked environment for the whole MLDEx expansion.
+# conda env create -f environment.yml  ->  env "mldex"
+#
+# Author: Raj
+# License: MIT
+#
+# ONE environment for every run of the expansion. The published corpus did not have this:
+# its declared environment named python 3.11.9 / scikit-learn 1.5.1 while the GB1 arm
+# actually ran on python 3.9.21 / scikit-learn 1.6.1, and the difference had to be measured
+# after the fact rather than prevented. Every library that supplies a regressor is pinned
+# exactly, because those are the versions a success rate depends on.
+#
+# The declared file was also incomplete -- statsmodels and sentencepiece are imported by the
+# analysis pipeline and were absent from it. Both are pinned below.
+name: mldex
+
+channels:
+  - conda-forge
+  - pytorch
+  - nvidia
+  - pyg
+  - defaults
+
+dependencies:
+  - python=3.11.9
+
+  # --- regressor-supplying libraries: a change here changes reported success rates -------
+  - numpy=1.26.4
+  - scipy=1.13.1
+  - xgboost=2.1.1
+  - lightgbm=4.5.0
+
+  # --- data and orchestration ------------------------------------------------------------
+  - pandas=2.2.2
+  - pyarrow=16.1.0
+  - joblib=1.4.2
+  - tqdm=4.66.4
+  - pyyaml=6.0.1
+
+  # --- figures ---------------------------------------------------------------------------
+  - matplotlib=3.8.4
+  - seaborn=0.13.2
+  - plotly=5.22.0
+
+  - pip=24.0
+  - pip:
+      # regressors and tuning
+      - scikit-learn==1.5.1
+      - statsmodels==0.14.2
+      - optuna==3.6.1
+
+      # representations
+      - torch==2.3.1
+      - torchvision==0.18.1
+      - transformers==4.44.2
+      - sentencepiece==0.2.0
+      - fair-esm==2.0.0
+      - torch-geometric==2.5.3
+      - einops==0.8.0
+      - biopython==1.84
+
+      # tooling
+      - kaleido==0.2.1
+      - pytest==8.2.2
+      - pyflakes==3.2.0
+
+# GPU builds are not expressible in a portable environment file. On a CUDA node, after
+# creating the environment:
+#     pip install torch==2.3.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+#
+# PyRosetta is NOT a dependency of the expansion. The published corpus used it offline to
+# compute the ddG column for the stability prefilter; the expansion applies no prefilter
+# (preregistration.md 3.2), so the licence-gated install is no longer needed.

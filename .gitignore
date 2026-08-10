@@ -1,0 +1,31 @@
+# The run log and every large artefact live on Zenodo, not in git.
+# data/ carries a pointer file only; see data/README.md.
+*.csv
+*.parquet
+*.npy
+*.npz
+*.zip
+*.pt
+*.safetensors
+*.log
+*.pdf
+!config/*.csv
+
+data/**
+!data/README.md
+
+cache/
+results/
+figures/*
+!figures/.gitkeep
+tables/*
+!tables/.gitkeep
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
+*.egg-info/
+.venv/

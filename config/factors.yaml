@@ -1,0 +1,32 @@
+# The factorial. Every level that enters the balanced block, and nothing else.
+# Read by mldex.simulation.runner.build_grid via mldex.hpc.campaign.
+#
+# Author: Raj
+# License: MIT
+design:
+  representations: 28      # see config/representations.yaml
+  regressors: 9            # see config/regressors.yaml
+  n_start:  [100, 200, 500, 1000]
+  n_gain:   [10, 20, 50, 100]
+  acquisitions: [greedy, ei, random]
+  seeds:    [42, 43, 44]
+
+simulation:
+  n_cycles: 40             # cycle cap
+  n_cancel: 10             # plateau patience, in idle cycles
+  r_top: 0.95              # success = reach this fraction of the library maximum
+  start: ddg               # stable-sorted stability stratum; see mlde._select_start
+  seed_pool_fraction: 0.30
+  global_seed: 20260806    # every run is a function of (config, seed); see Task 4
+
+hpo:
+  mode: per_search_space   # >=10 Optuna trials per tuned hyperparameter
+  trials_per_hyperparameter: 10
+  min_trials: 20
+  cv: 3
+  every_n_cycles: 5
+
+endpoint:
+  primary: fraction_of_library_maximum   # 0.95 x max, the published convention
+  secondary: percentile                  # reported alongside; see preregistration.md
+  percentile: 0.001

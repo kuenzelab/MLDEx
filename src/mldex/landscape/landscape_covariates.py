@@ -1,0 +1,280 @@
+# Landscape covariates for the Story-B decorrelation gate
+# DMS score table -> landscape covariates, no campaign required
+#
+# Author: Raj
+# License: MIT
+"""Landscape covariates for the Story-B decorrelation gate.
+
+Every quantity here is computed from a DMS table and nothing else: no structure, no model,
+no cluster. That is deliberate. The Story-B ceiling claim is that a property of the
+landscape, *measurable before a campaign is run*, predicts which configuration decision
+dominates. A covariate that needed a campaign to measure would make the claim circular, and
+one that needed a structure would restrict the claim to libraries with one.
+
+Definitions, and why each is the version implemented:
+
+*Neighbour relation.* Two variants are neighbours when their mutation sets differ at exactly
+one position, counting wild type as the absent state. This is Hamming-1 in the mutated
+sequence, which is the move a single round of site-saturation actually makes. It is computed
+by the wildcard-key trick -- for each variant and each of its mutated positions, emit the
+variant with that position deleted; variants sharing a wildcard key differ only there -- so
+the cost is O(n x mutations) rather than O(n^2). A pairwise scan over PHOT's 167,511
+variants is 1.4e10 comparisons and is not run.
+
+*Epistasis.* Departure of the multi-mutants from an additive model over their constituent
+singles, measured on RANKS so that it is comparable between assays whose scales differ. See
+`epistasis` for why the variance version is not comparable across libraries.
+
+*Ruggedness.* Local optima per 10^5 CONNECTED variants, a local optimum being a variant
+scoring at least as high as every neighbour. Two normalisations matter and both are applied.
+Dividing by library size stops the raw count from re-importing the size collinearity the
+whole exercise exists to break. Restricting to variants that HAVE a neighbour stops a sparse
+library from reporting itself as maximally rugged: a substitution scan that samples doubles
+thinly leaves most variants with no measured Hamming-1 neighbour at all, and an isolated
+variant satisfies "at least as high as every neighbour" vacuously. Counted the naive way GFP
+returns 62,724 local optima per 10^5 -- 63% of the library -- which is a statement about
+ProteinGym's sampling, not about the landscape. The connected fraction is reported next to
+the metric so a low one can be seen for what it is.
+
+*Navigability.* The fraction of variants from which some strictly-increasing single-step
+path reaches a target. Computed by processing variants in descending score and propagating
+reachability backwards, which is linear in the number of edges; the naive per-variant search
+is not run.
+
+*Seed-to-target distance.* Median over targets of the minimum mutation-set distance from the
+seeding stratum, in substitutions. This is the quantity the seeding rule controls and the one
+that differs most between a combinatorial library and a substitution scan.
+
+The remaining two, target density and dynamic range, are direct summaries and are included so
+that the decorrelation table is computed on one consistent population -- the post-endpoint
+library each campaign would actually search.
+
+Notes:
+    - Compute landscape covariates for each DMS library from its score table alone.
+    - DMS table (mutant, score) -> epistasis, ruggedness, navigability, density, range,
+      distance.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "Data" / "Protein_Gym_Datasets"
+OUT = ROOT / "results" / "tables"
+
+_MUT = re.compile(r"^([A-Z])(\d+)([A-Z*])$")
+
+
+def parse_mutant(s: str) -> tuple[tuple[int, str], ...] | None:
+    """'A23V:K54R' -> ((23,'V'),(54,'R')). None if any token is unparseable."""
+    if not isinstance(s, str) or not s:
+        return ()
+    out = []
+    for tok in s.split(":"):
+        m = _MUT.match(tok.strip())
+        if not m:
+            return None
+        out.append((int(m.group(2)), m.group(3)))
+    return tuple(sorted(out))
+
+
+def load_library(name: str) -> pd.DataFrame:
+    """Return (mut, score, n_mut) for one library, dropping unparseable mutant strings."""
+    df = pd.read_csv(DATA / f"{name}.csv")
+    score_col = next(c for c in ("Norm_Score_1", "DMS_score", "DMS_Score")
+                     if c in df.columns)
+    muts = df["mutant"].map(parse_mutant)
+    keep = muts.notna()
+    out = pd.DataFrame({"mut": muts[keep], "score": df.loc[keep, score_col].astype(float)})
+    out["n_mut"] = out["mut"].map(len)
+    return out.reset_index(drop=True)
+
+
+def _neighbour_groups(muts: list[tuple]) -> list[list[int]]:
+    """Indices grouped so that every pair inside a group differs at exactly one position."""
+    buckets: dict[tuple, list[int]] = defaultdict(list)
+    for i, m in enumerate(muts):
+        for j in range(len(m)):
+            buckets[m[:j] + m[j + 1:]].append(i)
+        if m:
+            buckets[m].append(i)
+    return [v for v in buckets.values() if len(v) > 1]
+
+
+def epistasis(df: pd.DataFrame) -> dict:
+    """Departure of the multi-mutants from an additive model over their constituent singles.
+
+    Two metrics, and the RANK one is primary. ProteinGym normalises each assay separately
+    and the underlying measurements are variously linear, log-ratio and enrichment scores,
+    so an additive model fitted on one library's scale is not comparable with another's:
+    summing four single-mutant deviations on a linear fitness scale can predict values far
+    outside the observed range, and the resulting 1 - R^2 is unbounded above. Measured that
+    way GB1 returns 45, which says the linear-additive model is wrong for that assay -- not
+    that GB1 is forty-five times more epistatic than a library returning 1.
+
+    `epistasis_rank` = 1 - Spearman(additive prediction, observed) is invariant under any
+    monotone transform of fitness, so it is comparable across assays whose scales differ,
+    which is exactly the comparison the decorrelation table needs. It is bounded in [0, 2]
+    and 0 means the additive ORDERING is perfect. `epistasis_1_minus_r2` is retained as a
+    within-library diagnostic and should not be compared across libraries.
+
+    Restricted to multi-mutants whose singles are all measured; that coverage is reported,
+    because a library where few multi-mutants qualify gives an estimate on an
+    unrepresentative subset.
+    """
+    from scipy.stats import spearmanr
+    singles = {m[0]: s for m, s in zip(df["mut"], df["score"]) if len(m) == 1}
+    wt_rows = df.loc[df["n_mut"] == 0, "score"]
+    wt_found = bool(len(wt_rows))
+    wt = float(wt_rows.iloc[0]) if wt_found else float(df["score"].median())
+    multi = df[df["n_mut"] >= 2]
+    blank = {"epistasis_rank": np.nan, "epistasis_1_minus_r2": np.nan, "epistasis_n": 0,
+             "epistasis_coverage": 0.0, "wt_score": wt, "wt_in_table": wt_found}
+    if not len(multi) or not singles:
+        return blank
+    pred, obs = [], []
+    for m, s in zip(multi["mut"], multi["score"]):
+        if all(x in singles for x in m):
+            pred.append(wt + sum(singles[x] - wt for x in m))
+            obs.append(s)
+    if len(obs) < 30:
+        return {**blank, "epistasis_n": len(obs),
+                "epistasis_coverage": len(obs) / len(multi)}
+    pred, obs = np.asarray(pred), np.asarray(obs)
+    ss_res = float(((obs - pred) ** 2).sum())
+    ss_tot = float(((obs - obs.mean()) ** 2).sum())
+    rho = float(spearmanr(pred, obs).correlation)
+    return {"epistasis_rank": 1.0 - rho,
+            "epistasis_1_minus_r2": ss_res / ss_tot if ss_tot > 0 else np.nan,
+            "epistasis_n": len(obs), "epistasis_coverage": len(obs) / len(multi),
+            "wt_score": wt, "wt_in_table": wt_found}
+
+
+def ruggedness_and_navigability(df: pd.DataFrame, target_mask: np.ndarray) -> dict:
+    """Local optima per 1e5, and the fraction of variants with an uphill path to a target."""
+    muts = list(df["mut"])
+    score = df["score"].to_numpy(float)
+    n = len(muts)
+    groups = _neighbour_groups(muts)
+
+    best_nb = np.full(n, -np.inf)
+    adj_up: list[list[int]] = [[] for _ in range(n)]
+    for g in groups:
+        gs = score[g]
+        order = np.argsort(-gs)
+        top, second = g[order[0]], (g[order[1]] if len(order) > 1 else None)
+        for i in g:
+            cand = score[top] if i != top else (score[second] if second is not None
+                                                else -np.inf)
+            if cand > best_nb[i]:
+                best_nb[i] = cand
+        for i in g:
+            if score[top] > score[i]:
+                adj_up[i].append(top)
+
+    has_nb = np.isfinite(best_nb)
+    is_opt = has_nb & (score >= best_nb)
+    reaches = target_mask.copy()
+    for i in np.argsort(-score):
+        if reaches[i]:
+            continue
+        for j in adj_up[i]:
+            if reaches[j]:
+                reaches[i] = True
+                break
+    n_conn = int(has_nb.sum())
+    return {"n_local_optima": int(is_opt.sum()),
+            "local_optima_per_1e5": (1e5 * float(is_opt.sum()) / n_conn
+                                     if n_conn else np.nan),
+            "connected_fraction": float(has_nb.mean()),
+            "navigability": float(reaches[has_nb].mean()) if n_conn else np.nan,
+            "n_edges_uphill": int(sum(len(a) for a in adj_up))}
+
+
+def seed_to_target(df: pd.DataFrame, target_mask: np.ndarray,
+                   seed_frac: float = 0.30) -> dict:
+    """Median substitutions from the seeding stratum to the nearest target.
+
+    The seeding stratum is the lowest-scoring `seed_frac` of the non-target library, which
+    is what a campaign that cannot see the labels approximates. Distance between two
+    variants is the size of the symmetric difference of their mutation sets.
+    """
+    tgt = [set(m) for m in df.loc[target_mask, "mut"]]
+    if not tgt:
+        return {"seed_to_target_median": np.nan, "seed_to_target_min": np.nan}
+    pool = df[~target_mask].nsmallest(max(1, int(seed_frac * (~target_mask).sum())),
+                                      "score")
+    sample = pool["mut"].sample(min(2000, len(pool)), random_state=0)
+    d = [min(len(set(m) ^ t) for t in tgt) for m in sample]
+    return {"seed_to_target_median": float(np.median(d)),
+            "seed_to_target_min": float(np.min(d))}
+
+
+def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
+               n_gain: int = 100, n_cycles: int = 40) -> dict:
+    df = load_library(name)
+    score = df["score"].to_numpy(float)
+    thr = r_top * score.max()
+    tmask = score >= thr
+    n = len(df)
+    rec = {
+        "library": name,
+        "size": n,
+        "n_targets": int(tmask.sum()),
+        "density_per_1e5": 1e5 * float(tmask.sum()) / n,
+        "budget_fraction_pct": 100.0 * (n_start + n_cycles * n_gain) / n,
+        "frac_multi_mutant": float((df["n_mut"] >= 2).mean()),
+        "max_mutation_order": int(df["n_mut"].max()),
+        "n_positions_mutated": int(len({p for m in df["mut"] for p, _ in m})),
+        "dynamic_range_iqr": float(np.subtract(*np.percentile(score, [75, 25]))),
+        "dynamic_range_max_over_median": (float(score.max() / np.median(score))
+                                          if np.median(score) > 0 else np.nan),
+    }
+    rec.update(epistasis(df))
+    rec.update(ruggedness_and_navigability(df, tmask))
+    rec.update(seed_to_target(df, tmask))
+    return rec
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--libraries", nargs="*",
+                    default=sorted(p.stem for p in DATA.glob("*.csv")))
+    ap.add_argument("--out", default=str(OUT / "landscape_covariates.csv"))
+    args = ap.parse_args()
+
+    rows = []
+    for name in args.libraries:
+        print(f"[landscape] {name} ...", flush=True)
+        rows.append(covariates(name))
+        print("  " + "  ".join(f"{k}={v}" for k, v in rows[-1].items()
+                               if k in ("size", "n_targets", "density_per_1e5",
+                                        "epistasis_rank", "local_optima_per_1e5",
+                                        "navigability")), flush=True)
+    out = pd.DataFrame(rows)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(args.out, index=False)
+
+    num = out.select_dtypes(include=[np.number])
+    keep = [c for c in ("size", "density_per_1e5", "budget_fraction_pct",
+                        "epistasis_rank", "local_optima_per_1e5", "navigability",
+                        "seed_to_target_median", "dynamic_range_iqr") if c in num]
+    corr = num[keep].corr(method="spearman")
+    corr.to_csv(Path(args.out).with_name("landscape_covariate_correlations.csv"))
+    print("\nSpearman correlations across libraries:")
+    print(corr.round(2).to_string())
+    print(f"\nwrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

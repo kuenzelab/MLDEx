@@ -1,0 +1,128 @@
+# CHANGES
+
+Migration of the analysis and simulation code into `mldex`, the cleanup pass, and the
+reproducibility fixes. Author: Raj · License: MIT
+
+**Provenance.** This is a fresh `git init`. Preserving history from the predecessor
+repository was not feasible: the code being migrated is a subset of a tree that also carries
+~449k generated result files, a manuscript, and a second dead code base, and a filtered
+history would have been a rewrite rather than a preservation. The predecessor is intact and
+unmodified at `py61jagu-ALEX_PROJECT/MAP`; the migrated files are byte-identical to its
+`analysis/`, `fastbench/` and `fastbench/hpc/` at commit `8fedbb2` before the cleanup pass
+below.
+
+---
+
+## 1. Deliberate behaviour changes (Task 4)
+
+These are the only two places where behaviour changed on purpose. Everything else in the
+cleanup pass is verified to have left the AST unchanged.
+
+### 1.1 The seed-pool sort is now stable
+
+`mldex.simulation.mlde._select_start`. `start="ddg"` now sorts with `kind="stable"`. The
+previous behaviour is reachable as `start="ddg_unstable"` and is retained only because
+reproducing the published corpus requires it.
+
+The ddG column is a placeholder zero for most variants — 59% of GFP's seed pool, 99.8% of
+PHOT's — so the head of the stability sort is overwhelmingly tied, and which tied variants
+entered the pool was decided by numpy's introsort rather than by the data. Measured, not
+assumed: varying only the sort kind leaves the pool maximum unchanged on GFP, RASK and PHOT
+and moves it from 0.791 to 0.199 of the library maximum on YAP1. Re-running the released
+selection on a different numpy build reproduced 2 of 54 (library, n_start, seed) cells.
+
+**Measured cost**, YAP1, 1,152 paired runs: overall success −2.1 pp (95% CI −6.6 to +2.3);
+greedy −8.3 pp (−14.2 to −2.4); expected improvement +4.2 pp (−2.4 to +10.8). The direction
+is expected — the stable sort seeds from a worse pool and greedy exploits the best score it
+has seen.
+
+### 1.2 A global seed is set
+
+`MLDEConfig.global_seed` (default 20260806) seeds `random`, numpy's legacy global state and
+`PYTHONHASHSEED` at the top of every run. The published corpus seeded only its per-run
+generator, so the regressors and the HPO sampler were unseeded and re-executing a run did
+not reproduce it — which is why its archived log, not its code, was the primary artefact.
+A run in `mldex` is a function of (config, seed); `tests/test_smoke.py` asserts it.
+
+---
+
+## 2. Bugs found — fixed before migration
+
+All were found and fixed in the predecessor repository during the revision that preceded
+this migration, and the fixes are carried in.
+
+| # | bug | consequence |
+|---|---|---|
+| 1 | `_no_autolayout()` called **itself** in the matplotlib ≥3.6 branch instead of `set_layout_engine("none")` | every main figure hits the recursion limit on any build newer than the 3.5.2 in use; invisible locally because the old build takes the other branch — the exact failure the shim existed to prevent |
+| 2 | `17_esmc_layers.py` called `set_layout_engine` unguarded | raises on matplotlib 3.5.2; that figure could not be rebuilt in the analysis environment |
+| 3 | Pooling figures plotted **Wilson intervals over the run count** | anticonservative: the runs behind a point are 9 regressors within each of 48 scenarios and share a starting set. Wilson gave 64.7–73.4% where a scenario-cluster bootstrap gives 63.0–75.5% — about a third too narrow. Both are now retained in the released CSV |
+| 4 | Figure S3's caption described intervals the figure does not plot | the caption claimed Wilson; the figure has always plotted the cluster bootstrap |
+| 5 | `thermal_guard.sh` `SIGSTOP`ped its own process group, **including itself** | froze a campaign for 50 minutes with no log line, because the kill lands before the echo that would record it. The guard now refuses to run in the group it would suspend |
+| 6 | Thermal thresholds set for the wrong CPU | 83 °C is inside a Ryzen 9 5900X's normal loaded band (its limit is 90 °C, not the 95 °C the comment cited), so the guard fired continuously and a campaign spent **83.5% of its wall-clock suspended** |
+| 7 | `joblib` `batch_size=8` with pre-dispatch | workers that finished got no more work while a few ground through batches containing a slow run: **2 of 10 workers busy, 19% of available core-hours used**. Run costs here span 0.2 s to 280 s |
+| 8 | Declared environment incomplete | `statsmodels` and `sentencepiece` are imported by the analysis pipeline and were absent from `MAP.yml`. Both pinned in `environment.yml` |
+| 9 | Merging a PHOT-only extension into a pooled row | 48 PHOT clusters against 12 per other library flipped the pooled contrast from −8.7 to +3.8 pp on weighting alone. Pooled now stays on the balanced arm |
+| 10 | `differ by by` in the manuscript body | a previous pass recorded this defect as absent; it was present at a different line number |
+
+## 3. Bugs found in the new code, fixed before shipping
+
+Both are in `mldex.landscape.landscape_covariates`, written for this work order.
+
+| bug | consequence |
+|---|---|
+| epistasis measured as 1−R² of an additive model on a **linear** fitness scale | returns 45 for GB1 — unbounded above, and not comparable across assays that ProteinGym normalises separately. Primary metric is now rank-based (`epistasis_rank`), invariant under any monotone transform; the variance version is retained as a within-library diagnostic only |
+| local optima counted over **all** variants | a variant with no measured Hamming-1 neighbour satisfies "≥ every neighbour" vacuously, so GFP reported 63% of its library as locally optimal — a statement about ProteinGym's sampling, not the landscape. Now counted over connected variants, with `connected_fraction` reported beside it |
+
+## 4. Flagged, NOT fixed
+
+Per the work order: flag, don't silently fix.
+
+1. **PHOT cannot supply an epistasis value.** One of its 165,407 multi-mutants has all its
+   constituent singles measured — coverage 6×10⁻⁶. This is a property of the assay's design.
+   PHOT is excluded from the Story-B covariate model and retained for H1/H2.
+2. **Every candidate landscape covariate is collinear in the published corpus.** Epistasis
+   with size at Spearman +0.80, epistasis with navigability at +1.00, size with
+   seed-to-target at +0.95, budget fraction with size at −1.00 by construction. The
+   expansion's library set must be chosen against this or the ceiling analysis is
+   unidentifiable at 16 libraries exactly as it is at 4.
+3. **GFP is 42% connected** — over half its variants have no measured Hamming-1 neighbour,
+   so its ruggedness and navigability rest on a minority of the library.
+4. **Manuscript-coupled analysis stages carried unchanged.** `05_make_docx`,
+   `06_check_submission`, `12_inject_numbers` and `15_si_table_fragments` write into a
+   `manuscript/` tree that is not part of this repository. They are migrated for provenance
+   and will fail until either the manuscript is added or they are retargeted.
+5. **Lint baseline: 37 pyflakes findings** across `src/` — unused imports, unused locals,
+   f-strings without placeholders. None is behavioural. Left as-is because this pass is
+   forbidden from changing behaviour, and removing an import is a behaviour change if the
+   import has a side effect (several here register encoders on import).
+
+## 5. Cleanup pass (Task 2)
+
+`tools/clean_and_header.py`, applied to 77 files.
+
+- **1,437 comments processed. 624 lifted into docstrings, the rest removed.** A comment is
+  lifted when it names a statistical or methodological concept, or is long enough to be
+  prose rather than a label; tool directives (`noqa`, `type:`, `pragma`) are left in place.
+  The classifier errs towards lifting — a lifted triviality is noise, a dropped rationale is
+  unrecoverable.
+- **Every file carries the four-line header** (what it does / input→output / Author: Raj /
+  License: MIT), placed after any shebang so files stay executable.
+- **No behaviour changed, and this is verified rather than asserted.** The tool compares the
+  AST before and after with all docstrings *removed*, and refuses to write any file whose
+  AST differs. Three real defects in the tool were caught by that check during development
+  (notes injected after a docstring's closing quotes; a presence-sensitive comparison that
+  rejected every added docstring; `\N` in lifted LaTeX text read as a unicode escape).
+
+## 6. Archived, not migrated
+
+`archive/legacy_scripts/` holds 19 one-off scripts from the predecessor's `analysis/` —
+mini-experiments, JCIM-era statistics, zero-shot baselines, aggregation helpers. They are
+**not** cleaned or re-headered, and are kept only so results traceable to them remain
+traceable. Nothing in `src/` imports them.
+
+## 7. Renaming
+
+Every reference to the legacy names `MAP` and `fastbench` is replaced: package paths,
+imports, CSV names (`fastbench_master.csv` → `mldex_master.csv`), cache and structure
+directories, the environment name, and the corpus name (`MLDEBench145k` → `MLDEx-145k`).
+Zero residual references in `src/`.

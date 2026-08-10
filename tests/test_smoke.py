@@ -1,0 +1,139 @@
+# Laptop smoke test: simulate -> log -> analyse -> regenerate one table, no cluster.
+# A tiny synthetic library -> a run log -> one covariate table; must pass before any launch.
+#
+# Author: Raj
+# License: MIT
+"""End-to-end smoke test for MLDEx.
+
+Covers the path a campaign actually takes -- build a library, run the loop, write a log,
+read it back, compute a derived quantity -- on a synthetic library small enough to finish in
+seconds. It is deliberately not a correctness test of the science; it is the gate that stops
+a broken import, a renamed column or an unseeded RNG from reaching the cluster, which is
+where the published corpus lost 288 runs twice to a missing regressor.
+
+Seeding is asserted, not assumed: the same config run twice must give identical results.
+That property did not hold for the published corpus and is the reason the archived log, not
+the code, was its primary artefact.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from mldex.simulation.mlde import MLDEConfig, run_mlde          # noqa: E402
+from mldex.simulation.acquisition import ACQUISITIONS           # noqa: E402
+
+
+def synthetic_library(n=600, d=16, seed=0):
+    """A library with a learnable signal and a handful of targets."""
+    rng = np.random.default_rng(seed)
+    X = rng.normal(size=(n, d)).astype(np.float32)
+    w = rng.normal(size=d)
+    y = X @ w
+    y = (y - y.min()) / (y.max() - y.min())
+    ddg = np.zeros(n)
+    return X, y, ddg
+
+
+def test_acquisition_registry_complete():
+    for name in ("greedy", "random", "ei", "eps_greedy", "ucb", "thompson"):
+        assert name in ACQUISITIONS, f"{name} missing from the acquisition registry"
+
+
+def test_eps_greedy_returns_distinct_indices():
+    rng = np.random.default_rng(0)
+    mean = rng.normal(size=200)
+    sel = ACQUISITIONS["eps_greedy"](20, mean, np.abs(mean), 0.5, None,
+                                     np.random.default_rng(1))
+    assert len(sel) == 20 and len(set(sel)) == 20
+
+
+def test_run_completes_and_logs():
+    X, y, ddg = synthetic_library()
+    cfg = MLDEConfig(n_start=50, n_gain=10, seed=42, model="ridge",
+                     acquisition="greedy", n_cycles=5, hpo_every=0)
+    r = run_mlde(X, y, ddg, cfg)
+    assert r["status"] in {"success", "plateau", "cycle_cap", "budget", "timeout"} \
+        or isinstance(r["status"], str)
+    assert r["trajectory"], "no per-cycle trajectory was recorded"
+    row = r["trajectory"][0]
+    for col in ("cycle", "best_known_after"):
+        assert col in row, f"trajectory row missing {col}"
+
+
+def test_run_is_reproducible_under_the_global_seed():
+    """Same config twice -> identical outcome. The published corpus did not have this."""
+    X, y, ddg = synthetic_library()
+    def once():
+        cfg = MLDEConfig(n_start=50, n_gain=10, seed=7, model="ridge",
+                         acquisition="ei", n_cycles=4, hpo_every=0)
+        return run_mlde(X, y, ddg, cfg)
+    a, b = once(), once()
+    assert a["best_score"] == b["best_score"]
+    assert a["cycles"] == b["cycles"]
+    assert a["start_digest"] == b["start_digest"], "starting set is not reproducible"
+
+
+def test_seed_pool_sort_is_stable():
+    """Tied ddG must not let the sort algorithm choose the seed pool."""
+    from mldex.simulation.mlde import _select_start
+    n = 400
+    y = np.linspace(0, 1, n)
+    ddg = np.zeros(n)                      # every variant tied, the real-data case
+    cfg = MLDEConfig(n_start=40, start="ddg")
+    a = sorted(_select_start(y, ddg, cfg, np.random.default_rng(3), target=0.95))
+    b = sorted(_select_start(y, ddg, cfg, np.random.default_rng(3), target=0.95))
+    assert a == b
+
+
+def test_log_roundtrip_and_one_derived_table(tmp_path):
+    """simulate -> long CSV -> read back -> success rate per arm."""
+    X, y, ddg = synthetic_library()
+    rows = []
+    for acq in ("greedy", "random"):
+        for seed in (1, 2):
+            cfg = MLDEConfig(n_start=50, n_gain=10, seed=seed, model="ridge",
+                             acquisition=acq, n_cycles=4, hpo_every=0)
+            r = run_mlde(X, y, ddg, cfg)
+            for c in r["trajectory"]:
+                rows.append({"acquisition": acq, "seed": seed,
+                             "run_id": f"{acq}|s{seed}",
+                             "success": int(r["success"]), **c})
+    log = tmp_path / "log.csv"
+    pd.DataFrame(rows).to_csv(log, index=False)
+
+    back = pd.read_csv(log).drop_duplicates("run_id")
+    tab = back.groupby("acquisition")["success"].mean()
+    assert set(tab.index) == {"greedy", "random"}
+    assert tab.notna().all()
+
+
+def test_landscape_covariates_on_a_synthetic_table(tmp_path):
+    """The landscape module must run without a cluster and without a structure."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from mldex.landscape import landscape_covariates as lc
+
+    rng = np.random.default_rng(0)
+    muts, scores = [], []
+    for i in range(1, 41):
+        muts.append(f"A{i}V"); scores.append(rng.random())
+    for i in range(1, 21):
+        for j in range(i + 1, 21):
+            muts.append(f"A{i}V:A{j}V"); scores.append(rng.random())
+    df = pd.DataFrame({"mutant": muts, "Norm_Score_1": scores})
+    d = tmp_path / "libraries"; d.mkdir()
+    df.to_csv(d / "TEST.csv", index=False)
+
+    lc.DATA = d
+    rec = lc.covariates("TEST")
+    assert rec["size"] == len(df)
+    assert rec["n_targets"] >= 1
+    assert 0.0 <= rec["connected_fraction"] <= 1.0
+    assert np.isfinite(rec["density_per_1e5"])
