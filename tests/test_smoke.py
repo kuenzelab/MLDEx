@@ -137,3 +137,44 @@ def test_landscape_covariates_on_a_synthetic_table(tmp_path):
     assert rec["n_targets"] >= 1
     assert 0.0 <= rec["connected_fraction"] <= 1.0
     assert np.isfinite(rec["density_per_1e5"])
+
+
+def test_library_config_is_complete_and_typed():
+    """Every entry carries a library_type; the field is never inferred from data."""
+    import yaml
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] /
+                          "config" / "libraries.yaml").read_text())
+    libs = cfg["libraries"]
+    assert len(libs) == 16, f"expected 16 libraries, got {len(libs)}"
+    for e in libs:
+        assert e.get("library_type") in ("substitution", "combinatorial"), e
+        assert e.get("verified") is True, f"{e['name']} is not verified"
+    types = [e["library_type"] for e in libs]
+    assert types.count("combinatorial") >= 8, "majority-combinatorial requirement"
+    assert len({e["assay"] for e in libs}) >= 3, "assay types are not varied"
+
+
+def test_epistasis_is_null_not_defaulted_for_substitution(tmp_path):
+    """A substitution library must contribute NO epistasis value -- not zero, not NaN."""
+    from mldex.landscape import landscape_covariates as lc
+    rng = np.random.default_rng(0)
+    muts, scores = [], []
+    for i in range(1, 41):
+        muts.append(f"A{i}V"); scores.append(rng.random())
+    for i in range(1, 21):
+        for j in range(i + 1, 21):
+            muts.append(f"A{i}V:A{j}V"); scores.append(rng.random())
+    d = tmp_path / "libraries"; d.mkdir()
+    pd.DataFrame({"mutant": muts, "Norm_Score_1": scores}).to_csv(d / "SUBST.csv",
+                                                                  index=False)
+    lc.DATA = d
+    sub = lc.covariates("SUBST", library_type="substitution")
+    assert sub["epistasis_rank"] is None, "substitution library returned an epistasis value"
+    assert sub["epistasis_coverage"] is None
+    assert "epistasis_null_reason" in sub
+
+    comb = lc.covariates("SUBST", library_type="combinatorial")
+    assert comb["epistasis_rank"] is not None, "combinatorial library returned no epistasis"
+
+    with pytest.raises(ValueError):
+        lc.covariates("SUBST", library_type="guess")

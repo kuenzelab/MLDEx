@@ -1,43 +1,129 @@
-# The library set for the expansion. PENDING -- see preregistration.md and
-# TASK0_LIBRARY_SELECTION.md in the predecessor repository.
+# The library set for the expansion, with library_type per entry.
+# Verified against the live ProteinGym reference catalogue (217 substitution assays).
 #
 # Author: Raj
 # License: MIT
 #
-# The four benchmark libraries plus GB1 are fixed: they are the published corpus and the
-# expansion extends rather than replaces it. The remaining eleven are NOT yet chosen, and
-# choosing them arbitrarily would defeat the purpose -- the whole point of the expansion is
-# to break the density x size x budget-fraction collinearity, and twelve arbitrary libraries
-# are twelve more points on the same line. They are selected by
-# mldex.landscape.select_libraries, which minimises the worst pairwise |rho| among the
-# covariates, once every candidate's DMS table is available.
+# NAMING FLAG: the work order calls this set "MLDEprism-16". The project name was locked to
+# MLDEx last turn (repo mldex, corpus MLDEx-145k). Treated here as the name of the LIBRARY
+# SET, not a project rename -- `corpus_name` below. If MLDEprism is meant to rename the
+# project, say so and it propagates; it is not assumed.
+#
+# VERIFICATION FLAG: six of the seven requested Tier-2 combinatorial libraries and the
+# highest-priority Tier-3 library are NOT in ProteinGym 1.3. See docs/library_verification.md.
+# The set below is the one that is actually obtainable; the requested-but-absent entries are
+# listed under `requested_unavailable` so nothing was silently substituted.
+
+corpus_name: MLDEprism-16
+story: A
+
 source:
   repository: ProteinGym
   release: "1.3"
+  catalogue: reference_files/DMS_substitutions.csv
+  catalogue_verified: 2026-08-10
+  n_assays_in_catalogue: 217
   archive: DMS_ProteinGym_substitutions.zip
-  retrieved: PENDING
-  md5: PENDING
+  archive_retrieved: PENDING          # download the archive, then fill with the MD5
+  archive_md5: PENDING
 
-pinned:
-  - {name: GFP,  dms_id: GFP_AEQVI_Sarkisyan_2016,                       assay: fluorescence, design: scan}
-  - {name: PHOT, dms_id: PHOT_CHLRE_Chen_2023,                           assay: fluorescence, design: scan}
-  - {name: RASK, dms_id: RASK_HUMAN_Weng_2022_binding-DARPin_K55,        assay: binding,      design: scan}
-  - {name: YAP1, dms_id: YAP1_HUMAN_Araya_2012,                          assay: binding,      design: scan}
-  - {name: GB1,  dms_id: SPG1_STRSG_Wu_2016,                             assay: binding,      design: combinatorial}
+# ---------------------------------------------------------------------------------------
+# library_type controls three things downstream and is FIXED HERE, never inferred:
+#   epistasis      combinatorial -> computed; substitution -> null (never a default)
+#   site:/delta:   combinatorial -> cap at n_sites; substitution -> length-dependent
+#   seeding        branches on type; the branch is fixed in preregistration.md 3.2
+# ---------------------------------------------------------------------------------------
 
-candidates_documented_locally:
-  - {dms_id: SPG1_STRSG_Olson_2014,          assay: binding,      design: scan_pairs}
-  - {dms_id: GCN4_YEAST_Staller_2018,        assay: binding,      design: scan}
-  - {dms_id: D7PM05_CLYGR_Somermeyer_2022,   assay: fluorescence, design: scan}
-  - {dms_id: Q6WV12_9MAXI_Somermeyer_2022,   assay: fluorescence, design: scan}
-  - {dms_id: Q8WTC7_9CNID_Somermeyer_2022,   assay: fluorescence, design: scan}
+libraries:
+
+  # --- TIER 1: the published corpus, retained so the expansion extends it ---------------
+  - {name: GFP,   dms_id: GFP_AEQVI_Sarkisyan_2016,   library_type: substitution,
+     assay: activity,    n_variants: 51714,  n_singles: 1084, verified: true,
+     role: "large, dense (78 targets)"}
+  - {name: YAP1,  dms_id: YAP1_HUMAN_Araya_2012,      library_type: substitution,
+     assay: binding,     n_variants: 10075,  n_singles: 362,  verified: true,
+     role: "small, sparse (2 targets)"}
+  - {name: RASK,  dms_id: RASK_HUMAN_Weng_2022_binding-DARPin_K55, library_type: substitution,
+     assay: binding,     n_variants: 24873,  n_singles: 3084, verified: true,
+     role: "medium (3 targets)"}
+  - {name: PHOT,  dms_id: PHOT_CHLRE_Chen_2023,       library_type: substitution,
+     assay: activity,    n_variants: 167511, n_singles: 2122, verified: true,
+     role: "huge, ultra-sparse (1 target); epistasis unmeasurable, coverage 6e-6"}
+
+  # --- TIER 2: combinatorial. Only GB1 of the requested seven is in ProteinGym. ---------
+  - {name: GB1,   dms_id: SPG1_STRSG_Wu_2016,         library_type: combinatorial,
+     assay: binding,     n_variants: 149360, n_singles: 76,   n_sites: 4, verified: true,
+     role: "4-site combinatorial; NOT 3-site as the work order states -- 76 singles = 4 x 19"}
+  - {name: GB1pairs, dms_id: SPG1_STRSG_Olson_2014,   library_type: combinatorial,
+     assay: binding,     n_variants: 536962, n_singles: 1045, verified: true,
+     role: "all pairs over 55 positions; largest library in the set, breaks size-vs-density"}
+  - {name: PARD3, dms_id: F7YBW8_MESOW_Aakre_2015,    library_type: combinatorial,
+     assay: fitness,     n_variants: 9192,   n_singles: 37,   verified: true,
+     role: "toxin-antitoxin interface; small AND combinatorial -- the cell that breaks
+            epistasis-vs-size, which is what the pilot failed on"}
+  - {name: PARD3b, dms_id: F7YBW8_MESOW_Ding_2023,    library_type: combinatorial,
+     assay: fitness,     n_variants: 7922,   n_singles: 80,   verified: true,
+     role: "second, independently measured ParD/ParE landscape"}
+  - {name: GCN4,  dms_id: GCN4_YEAST_Staller_2018,    library_type: combinatorial,
+     assay: binding,     n_variants: 2638,   n_singles: 33,   verified: true,
+     role: "smallest combinatorial library; extends the size axis downward"}
+  - {name: HIS7,  dms_id: HIS7_YEAST_Pokusaeva_2019,  library_type: combinatorial,
+     assay: fitness,     n_variants: 496137, n_singles: 168,  verified: true,
+     role: "combinatorial AND huge; the opposite corner from GCN4"}
+  - {name: GRB2,  dms_id: GRB2_HUMAN_Faure_2021,      library_type: combinatorial,
+     assay: fitness,     n_variants: 63366,  n_singles: 1034, verified: true,
+     role: "SH3 domain doubles; independent of the Li corpus"}
+
+  # --- TIER 3: structural gaps -----------------------------------------------------------
+  - {name: AAV2,  dms_id: CAPSD_AAV2S_Sinai_2021,     library_type: combinatorial,
+     assay: fitness,     n_variants: 42328,  n_singles: 532,  verified: true,
+     role: "second independent combinatorial binding/packaging library (slot 15)"}
+  - {name: PABP,  dms_id: PABP_YEAST_Melamed_2013,    library_type: combinatorial,
+     assay: fitness,     n_variants: 37708,  n_singles: 1187, verified: true,
+     role: "RRM doubles; a fourth assay context"}
+  - {name: STAB1, dms_id: UBE4B_HUMAN_Tsuboyama_2023_3L1X, library_type: combinatorial,
+     assay: stability,   n_variants: 3622,   n_singles: 1118, verified: true,
+     role: "STABILITY assay type, absent from the published corpus (slot 13)"}
+  - {name: STAB2, dms_id: HECD1_HUMAN_Tsuboyama_2023_3DKM, library_type: combinatorial,
+     assay: stability,   n_variants: 5586,   n_singles: 1244, verified: true,
+     role: "second stability domain; small and multi-mutant, decorrelates size from density"}
+  - {name: BLAT,  dms_id: BLAT_ECOLX_Firnberg_2014,   library_type: substitution,
+     assay: fitness,     n_variants: 4783,   n_singles: 4783, verified: true,
+     role: "DENSE-target, high-tolerance activity scan (slot 14); the only dense regime
+            besides GFP. Substitution -> epistasis null by rule."}
+
+# 16 entries. Assay types: binding 4, activity 2, fitness 6, stability 2, plus RASK binding.
+# library_type: combinatorial 11, substitution 5.
+
+# ---------------------------------------------------------------------------------------
+# Requested but NOT obtainable from ProteinGym 1.3. Nothing here was silently swapped.
+# ---------------------------------------------------------------------------------------
+requested_unavailable:
+  - {requested: DHFR,      status: absent_as_combinatorial,
+     found: "DYR_ECOLI_Nguyen_2023 / DYR_ECOLI_Thompson_2019 -- both single-mutant only
+             (DMS_number_multiple_mutants = 0)"}
+  - {requested: T7-RNAP,   status: absent,
+     found: "VRPI_BPT7_Tsuboyama_2023_2WNM is a T7 stability domain, singles only; the
+             polymerase combinatorial library is not in the catalogue"}
+  - {requested: TEV,       status: absent, found: "no TEV protease assay in the catalogue"}
+  - {requested: TrpB1,     status: absent_as_combinatorial,
+     found: "TRPC_SACS2_Chan_2017 / TRPC_THEMA_Chan_2017 are different proteins,
+             1,519 variants, singles only"}
+  - {requested: TrpB3E,    status: absent_as_combinatorial, found: same_as_TrpB1}
+  - {requested: TrpB8,     status: absent_as_combinatorial, found: same_as_TrpB1}
+  - {requested: PhoQ,      status: absent,
+     found: "no PhoQ assay. Attribution also needs checking: the 4-site PhoQ landscape is
+             Podgornaia & Laub 2015, not Poelwijk et al."}
+
+# The stated fallback for PhoQ was 'second TrpB', which is also unavailable, so the fallback
+# chain terminates. PARD3/PARD3b are used instead and are flagged, not substituted silently:
+# they serve the same purpose (independent combinatorial epistasis source outside the Li
+# corpus) and are small AND combinatorial, which is the cell the decorrelation needs.
 
 selection:
   k: 16
   objective: minimise_worst_abs_spearman
   covariates: [size, density_per_1e5, epistasis_rank, local_optima_per_1e5,
                navigability, seed_to_target_median]
-  constraints:
-    min_combinatorial: 8
-    min_per_assay_type: 2
-  achieved_worst_abs_rho: PENDING
+  epistasis_computed_on: combinatorial_only
+  achieved_worst_abs_rho: PENDING     # run mldex.landscape.select_libraries after download

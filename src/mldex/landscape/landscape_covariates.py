@@ -220,7 +220,24 @@ def seed_to_target(df: pd.DataFrame, target_mask: np.ndarray,
 
 
 def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
-               n_gain: int = 100, n_cycles: int = 40) -> dict:
+               n_gain: int = 100, n_cycles: int = 40,
+               library_type: str = "substitution") -> dict:
+    """Landscape covariates for one library.
+
+    `library_type` is not cosmetic. Epistasis is an additive-model residual over multi-mutants
+    whose constituent singles are measured, and a full-substitution scan does not sample the
+    combinations that make that quantity mean what it is meant to mean: its multi-mutants are
+    an opportunistic tail, not a designed combinatorial block, so the residual measures the
+    tail's composition as much as the landscape's epistasis. PHOT is the limiting case --
+    one of its 165,407 multi-mutants has all its singles measured, coverage 6e-6.
+
+    For `library_type == "substitution"` epistasis is therefore returned as None. NOT zero,
+    not NaN-that-later-fills, not a default: a null that survives to the covariate table and
+    is excluded from the model, so a substitution library cannot silently contribute an
+    epistasis point it has no standing to supply.
+    """
+    if library_type not in ("substitution", "combinatorial"):
+        raise ValueError(f"library_type must be substitution|combinatorial, got {library_type!r}")
     df = load_library(name)
     score = df["score"].to_numpy(float)
     thr = r_top * score.max()
@@ -239,23 +256,59 @@ def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
         "dynamic_range_max_over_median": (float(score.max() / np.median(score))
                                           if np.median(score) > 0 else np.nan),
     }
-    rec.update(epistasis(df))
+    rec["library_type"] = library_type
+    if library_type == "combinatorial":
+        rec.update(epistasis(df))
+    else:
+        rec.update({"epistasis_rank": None, "epistasis_1_minus_r2": None,
+                    "epistasis_n": None, "epistasis_coverage": None,
+                    "wt_score": None, "wt_in_table": None,
+                    "epistasis_null_reason": "substitution library; not a designed "
+                                             "combinatorial block (see covariates.__doc__)"})
     rec.update(ruggedness_and_navigability(df, tmask))
     rec.update(seed_to_target(df, tmask))
     return rec
+
+
+def _library_types(cfg: Path) -> dict:
+    """library -> library_type, read from config. Never inferred from the data.
+
+    Inferring the type from the mutation-order histogram would make the epistasis rule
+    depend on the library's contents, which is exactly the per-library-after-inspection
+    decision the pre-registration forbids. A library with no declared type is skipped.
+    """
+    if not cfg.exists():
+        print(f"[landscape] no config at {cfg}; nothing to do")
+        return {}
+    import yaml
+    d = yaml.safe_load(cfg.read_text()) or {}
+    out = {}
+    for section in ("pinned", "libraries"):
+        for e in (d.get(section) or []):
+            if isinstance(e, dict) and e.get("name") and e.get("library_type"):
+                out[e["name"]] = e["library_type"]
+    return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--libraries", nargs="*",
                     default=sorted(p.stem for p in DATA.glob("*.csv")))
+    ap.add_argument("--config", default=str(ROOT / "config" / "libraries.yaml"),
+                    help="source of library_type per library; required for epistasis")
     ap.add_argument("--out", default=str(OUT / "landscape_covariates.csv"))
     args = ap.parse_args()
 
+    types = _library_types(Path(args.config))
     rows = []
     for name in args.libraries:
-        print(f"[landscape] {name} ...", flush=True)
-        rows.append(covariates(name))
+        lt = types.get(name)
+        if lt is None:
+            print(f"[landscape] {name}: SKIPPED -- no library_type in {args.config}. "
+                  f"Add it; the type is not guessed.", flush=True)
+            continue
+        print(f"[landscape] {name} ({lt}) ...", flush=True)
+        rows.append(covariates(name, library_type=lt))
         print("  " + "  ".join(f"{k}={v}" for k, v in rows[-1].items()
                                if k in ("size", "n_targets", "density_per_1e5",
                                         "epistasis_rank", "local_optima_per_1e5",

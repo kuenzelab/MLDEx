@@ -1,4 +1,4 @@
-# Pre-registration — MLDEx expansion (Story B)
+# Pre-registration — MLDEx expansion, library set `MLDEprism-16` (Story A)
 
 Author: Raj · License: MIT · Status: **fixed before any run of the expansion**
 
@@ -12,57 +12,59 @@ reported.
 
 ---
 
-## 1. Hypotheses, in decreasing order of the support the design can provide
+## 1. Hypotheses — this is Story A
 
-**H1 — primary. Decision-ranking stability.** The ordering of configuration decisions by
-influence on campaign success is not constant across libraries.
+**Story A is the study.** Its primary claim is established or refuted by the design. The
+epistasis-covariate work is a *pilot* carried alongside it and is **not a gating requirement
+for publication**: if it returns nothing, Story A is unaffected and is reported as it stands.
 
-*Test.* Fit each factor within each library; test homogeneity of the per-library estimates
+**H1 — PRIMARY. Decision-ranking heterogeneity across the 16 libraries.** The ordering of
+configuration decisions by influence on campaign success is not constant across libraries.
+
+*Test.* Fit each factor within each library; test homogeneity of the 16 per-library estimates
 with Cochran's Q, cluster-robust standard errors CR2-corrected for the group count each fit
-rests on. Report I² with its interval as the primary quantity and Q's p-value as
-subordinate — at this run count the homogeneity test is saturated and separates "not exactly
-equal" from "exactly equal" rather than measuring how unequal.
+rests on. Report I² with its interval as the primary quantity; Q's p-value is subordinate,
+because at this run count the homogeneity test is saturated and separates "not exactly equal"
+from "exactly equal" rather than measuring how unequal.
 
-*Confirmed if* homogeneity is rejected for a majority of the five factors at α = 0.05 with
-study-wide multiplicity control, **and** the I² intervals for the modelling factors exclude
-the moderate-heterogeneity boundary. Both conditions, not either.
+*Confirmed if* homogeneity is rejected for a majority of the five factors under study-wide
+multiplicity control **and** the I² intervals for the modelling factors exclude the
+moderate-heterogeneity boundary. Both, not either.
 
-**H2 — secondary. Target density is not the explanation.** Between-library variation in
+**H2 — SECONDARY. Target density is not the explanation.** Between-library variation in
 decision ranking is not accounted for by target density alone.
 
-*Test.* Density enters as the sole library-level covariate. Difficulty is measured on the
-**guided arms only** — the uniformly random arm's success rate is close to a restatement of
-density, so including it builds the covariate into the outcome. This is a change from the
-published corpus, where the equal-weight average over three policies was used and gave a
-different library ordering.
+*Test.* Density as the sole library-level covariate. Difficulty is measured on the **guided
+arms only** — a uniformly random arm's success rate is close to a restatement of density, so
+including it builds the covariate into the outcome. This is a change from the published
+corpus, where the equal-weight average over three policies gave a different library ordering.
 
-*Confirmed if* density leaves the between-library component substantially unexplained.
+**H3 — TERTIARY, EXPLORATORY PILOT. The epistasis covariate.** Whether an epistasis measure
+computed before a campaign relates to which decision dominates.
 
-**H3 — tertiary, EXPLORATORY. The landscape-covariate model.** Some property of the
-landscape, measurable before a campaign, predicts which decision dominates.
-
-**This is labelled exploratory and will be reported as exploratory whatever it returns.**
-It is not a confirmatory test and no claim in the abstract will rest on it. The reason is
-stated rather than hedged: in the published four-library corpus every candidate covariate is
-collinear — epistasis with library size at Spearman +0.80, epistasis with navigability at
-+1.00, size with seed-to-target distance at +0.95 — so the model is unidentifiable there,
-and sixteen libraries do not fix that unless they are chosen against the collinearity.
+**Scope is fixed here and is narrow.** The pilot runs on the **combinatorial subset only** —
+the 11 libraries with `library_type: combinatorial` in `config/libraries.yaml`. The five
+substitution libraries contribute **no epistasis value at all**: not zero, not a default, a
+null that survives into the covariate table and is excluded from the model. A full
+substitution scan does not sample the combinations that make an additive-model residual mean
+what it is meant to mean — its multi-mutants are an opportunistic tail, not a designed block.
+PHOT is the limiting case: one of its 165,407 multi-mutants has all its constituent singles
+measured, coverage 6×10⁻⁶.
 
 *Reported quantity.* The **achieved worst pairwise |ρ|** among the covariates over the
-final library set, computed by `mldex.landscape.select_libraries` and recorded in
-`config/libraries.yaml` before launch. The paper will state "this design identifies a
-covariate model to worst-|ρ| = X" rather than claiming a model the design cannot support.
-
-*Known hole.* PHOT cannot supply an epistasis value at all: one of its 165,407 multi-mutants
-has all of its constituent single mutants measured, coverage 6×10⁻⁶. It is excluded from H3
-and retained for H1 and H2.
-
----
+combinatorial subset, recorded in `config/libraries.yaml` before launch. The paper states
+"this design identifies a covariate model to worst-|ρ| = X", or reports the pilot as null.
+Either outcome is a complete result. **No claim in the abstract rests on H3.**
 
 ## 2. Design
 
 28 representations × 9 regressors × 4 initial set sizes × 4 assay batch sizes × 3 acquisition
 policies × 3 seeds × 16 libraries = **580,608 campaigns**.
+
+The 16 are fixed in `config/libraries.yaml`: 11 combinatorial, 5 substitution, spanning
+binding, activity, organismal fitness and stability, from 2,638 to 536,962 variants. Every
+accession is verified against the ProteinGym 1.3 catalogue; see
+`docs/library_verification.md` for what was requested, what exists, and what does not.
 
 Analysis unit is the **scenario** — (library × n_start × n_gain × seed) — not the run.
 Every interval resamples scenarios. Where the design is a fixed factorial rather than a
@@ -75,31 +77,52 @@ an exact cluster sign-flip randomisation test, and all three must agree in verdi
 
 ### 3.1 Endpoint
 
-Primary: a revealed variant reaching **0.95 of the library maximum**. Secondary, reported
-alongside for every headline contrast: the **top 0.1 percentile** of the filtered library.
+**Primary: the top 0.1 percentile of the library. Secondary: 0.95 of the library maximum.**
 
-Both are reported always, not one chosen after the fact. The reason is a result of the
-published study: an endpoint defined as a fraction of the maximum gave PHOT two target
-variants and GB1 one, at which point a contrast between two near-zero success rates is
-arithmetic rather than evidence. Any contrast where the better arm reaches under 5% success
-is **suppressed, not tested**.
+This inverts the published corpus's convention, deliberately, and the reason is H1. A
+fraction-of-maximum endpoint makes the target count a property of the score distribution's
+upper tail rather than of the design: in the published corpus it gave PHOT two target
+variants and GB1 one, and a contrast between two near-zero success rates is arithmetic, not
+evidence. Across 16 libraries spanning 2,638 to 536,962 variants that variation would be far
+worse, and H1 is a comparison *between libraries* — it needs an endpoint that means the same
+thing in each. A percentile endpoint fixes the target fraction by construction.
 
-### 3.2 Population construction and seeding — ONE rule
+The 0.95-of-maximum endpoint is retained as secondary and reported alongside every headline
+contrast, because it is the published corpus's convention and continuity with it is worth the
+column.
 
-**Uniform seeding from the whole library, on every library.**
+**Floor rule.** Any contrast where the better arm reaches under 5% success is **suppressed,
+not tested**, under either endpoint.
 
-This resolves the filtered-versus-uniform inconsistency in the published corpus, where the
-four benchmark libraries were seeded from a ΔΔG-ordered stability stratum and GB1 uniformly,
-because GB1 carries no ΔΔG. The expansion is majority-combinatorial and most combinatorial
-libraries carry no ΔΔG either, so a stability-stratified rule is undefined for them; a rule
-that is undefined on most of the set cannot be the common rule.
+### 3.2 Population construction and seeding — ONE rule, and it does NOT branch
+
+**Uniform seeding from the whole library, on every library, both `library_type` values.**
+
+`library_type` is permitted to branch this rule and **it does not**. The decision is recorded
+here rather than left open, because a branch decided after inspecting the libraries is
+exactly the per-library choice this document exists to prevent.
+
+Why no branch. A stability-stratified pool is undefined without a ΔΔG column, and 11 of the
+16 are combinatorial libraries that carry none; a rule undefined on two thirds of the set
+cannot be the common rule. Uniform seeding is defined identically for both types, needs no
+per-library input, and makes the seeding term constant across the between-library comparison
+that H1 rests on. Branching would put a known confounder — different seed-pool construction —
+alongside the factor whose between-library variation is the primary claim.
+
+What `library_type` DOES control, both fixed here:
+
+1. **Epistasis** — computed for `combinatorial`, **null for `substitution`**. Never a
+   default, never zero, never a filled NaN (§1, H3).
+2. **`site:` / `delta:` encoding mutation-count cap** — fixed at `n_sites` for
+   `combinatorial`; protein-length-dependent for `substitution`, as in the published Table S3
+   logic.
 
 **No stability prefilter is applied to any library.** The published study established that a
 prefilter on a predicted property can silently decide a benchmark — it removed half of PHOT's
 target set on a criterion evaluated for 24.6% of that library, and on GB1 a fixed-backbone
-calculation would delete every variant clearing the success threshold. Applying one to
-sixteen libraries would require auditing sixteen criteria; not applying one requires nothing
-and removes the failure mode.
+calculation would delete every variant clearing the success threshold. Applying one to 16
+libraries would require auditing 16 criteria; not applying one requires nothing and removes
+the failure mode.
 
 Consequence, stated in advance: expansion success rates are **not** comparable run-for-run
 with the published corpus. Where the two are compared, the comparison is made on the
@@ -154,7 +177,7 @@ on is settled with respect to censoring.
 |---|---|
 | H1 | homogeneity not rejected for a majority of factors, or I² intervals spanning the moderate boundary for the modelling factors |
 | H2 | density alone accounting for the between-library component |
-| H3 | no covariate surviving multiplicity control at the achieved worst-|ρ| — **reported as a null result, not dropped** |
+| H3 | no covariate surviving multiplicity control at the achieved worst-|ρ| — **reported as a null result, not dropped, and not gating publication** |
 
 ---
 
@@ -165,7 +188,12 @@ the affected analysis is run.
 
 ## 6. Open before launch
 
-1. Final library set and its achieved worst-|ρ| → `config/libraries.yaml`.
-2. ProteinGym 1.3 archive retrieval date and MD5.
-3. Whether the combinatorial landscapes absent from ProteinGym are ingested from primary
-   sources, and if so each one's normalisation and wild-type convention.
+1. ~~Final library set~~ — **fixed**: `config/libraries.yaml`, 16 entries, every accession
+   verified against the ProteinGym 1.3 catalogue.
+2. Achieved worst-|ρ| over the combinatorial subset → run `mldex.landscape.select_libraries`
+   once the archive is downloaded, then record it here.
+3. ProteinGym 1.3 archive retrieval date and MD5.
+4. Whether the six requested combinatorial landscapes absent from ProteinGym (TrpB ×3, TEV,
+   T7-RNAP, DHFR-combinatorial) and PhoQ are ingested from primary sources. **Not required
+   for Story A**; they would extend H3's pilot, and each carries its own normalisation and
+   wild-type convention to defend. See `docs/library_verification.md`.
