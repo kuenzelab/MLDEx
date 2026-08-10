@@ -4,10 +4,8 @@
 # Author: Raj
 # License: MIT
 #
-# NAMING FLAG: the work order calls this set "MLDEprism-16". The project name was locked to
-# MLDEx last turn (repo mldex, corpus MLDEx-145k). Treated here as the name of the LIBRARY
-# SET, not a project rename -- `corpus_name` below. If MLDEprism is meant to rename the
-# project, say so and it propagates; it is not assumed.
+# NAMING, confirmed 2026-08-10: MLDEx is the PROJECT (repo mldex, package mldex);
+# MLDEprism-16 is the name of this LIBRARY SET / corpus only. Not a project rename.
 #
 # VERIFICATION FLAG: six of the seven requested Tier-2 combinatorial libraries and the
 # highest-priority Tier-3 library are NOT in ProteinGym 1.3. See docs/library_verification.md.
@@ -24,14 +22,19 @@ source:
   catalogue_verified: 2026-08-10
   n_assays_in_catalogue: 217
   archive: DMS_ProteinGym_substitutions.zip
-  archive_retrieved: PENDING          # download the archive, then fill with the MD5
-  archive_md5: PENDING
+  archive_retrieved: 2026-08-10
+  archive_source: "Zenodo 10.5281/zenodo.15293562 (v1.3); marks.hms.harvard.edu unreachable"
+  archive_md5: ca1a4d46941ef33cc972245347118c7d      # DMS_ProteinGym_substitutions.zip
+  catalogue_md5: c434631737013fceb56efc98056151e0    # DMS_substitutions.csv
+  structures_md5: 442881616899de02cd1c1b0a57badd37   # ProteinGym_AF2_structures.zip
+  structures_available: 16/16
 
 # ---------------------------------------------------------------------------------------
 # library_type controls three things downstream and is FIXED HERE, never inferred:
 #   epistasis      combinatorial -> computed; substitution -> null (never a default)
 #   site:/delta:   combinatorial -> cap at n_sites; substitution -> length-dependent
-#   seeding        branches on type; the branch is fixed in preregistration.md 3.2
+#   seeding        does NOT branch on type -- one uniform rule for all 16, fixed in
+#                  preregistration.md 3.2 and recorded there rather than left open
 # ---------------------------------------------------------------------------------------
 
 libraries:
@@ -92,8 +95,8 @@ libraries:
      role: "DENSE-target, high-tolerance activity scan (slot 14); the only dense regime
             besides GFP. Substitution -> epistasis null by rule."}
 
-# 16 entries. Assay types: binding 4, activity 2, fitness 6, stability 2, plus RASK binding.
-# library_type: combinatorial 11, substitution 5.
+# 16 entries. Assay types: binding 5, activity 2, fitness 7, stability 2.
+# library_type: combinatorial 11, substitution 5. All 16 staged and covariates computed.
 
 # ---------------------------------------------------------------------------------------
 # Requested but NOT obtainable from ProteinGym 1.3. Nothing here was silently swapped.
@@ -123,7 +126,20 @@ requested_unavailable:
 selection:
   k: 16
   objective: minimise_worst_abs_spearman
-  covariates: [size, density_per_1e5, epistasis_rank, local_optima_per_1e5,
-               navigability, seed_to_target_median]
+  # The covariate set that enters the H3 model. Three of the pilot's covariates are dropped
+  # and each for a stated reason, fixed here so it cannot be revisited after seeing results:
+  #   budget_fraction_pct  definitional -- it IS a function of size, rho = -1.00 by
+  #                        construction, so including it makes worst-|rho| trivially 1.0
+  #   density_per_1e5      constant by construction under the PRIMARY percentile endpoint
+  #                        (100.0-230.0 per 1e5 across all 16); carries no information there
+  #   navigability         rho = -0.89 with local_optima_per_1e5; the same construct measured
+  #                        twice, and the pair set the worst-|rho| for that reason alone
+  # All three remain in the reported covariate table as descriptives.
+  covariates: [size, epistasis_rank, local_optima_per_1e5, seed_to_target_median,
+               dynamic_range_iqr]
   epistasis_computed_on: combinatorial_only
-  achieved_worst_abs_rho: PENDING     # run mldex.landscape.select_libraries after download
+  epistasis_min_coverage: 0.25
+  epistasis_measured_on: 9      # of 11 combinatorial; GCN4 and PARD3b fall below the floor
+  achieved_worst_abs_rho: 0.567           # epistasis_rank vs local_optima_per_1e5
+  epistasis_vs_size_rho: -0.10            # the pilot's blocking collinearity: was +0.80 on 4
+  computed: 2026-08-10

@@ -59,6 +59,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -67,11 +68,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "Data" / "Protein_Gym_Datasets"
+ROOT = Path(__file__).resolve().parents[3]
+DATA = Path(os.environ.get("MLDEX_DATA_DIR", ROOT / "data" / "libraries"))
 OUT = ROOT / "results" / "tables"
 
 _MUT = re.compile(r"^([A-Z])(\d+)([A-Z*])$")
+
+# Minimum fraction of a library's multi-mutants whose constituent singles are all
+# measured, below which epistasis is reported as null rather than as a number.
+MIN_EPISTASIS_COVERAGE = 0.25
 
 
 def parse_mutant(s: str) -> tuple[tuple[int, str], ...] | None:
@@ -146,9 +151,16 @@ def epistasis(df: pd.DataFrame) -> dict:
         if all(x in singles for x in m):
             pred.append(wt + sum(singles[x] - wt for x in m))
             obs.append(s)
-    if len(obs) < 30:
-        return {**blank, "epistasis_n": len(obs),
-                "epistasis_coverage": len(obs) / len(multi)}
+    cov = len(obs) / len(multi)
+    if len(obs) < 30 or cov < MIN_EPISTASIS_COVERAGE:
+        # A count floor is not enough. PARD3b clears 30 usable multi-mutants at 1.9%
+        # coverage, and an additive residual measured on 1.9% of a library's combinations
+        # describes which combinations happened to be assayed as much as it describes the
+        # landscape. Below the floor the value is null, for the same reason a substitution
+        # library's is: better absent than quietly unrepresentative.
+        return {**blank, "epistasis_n": len(obs), "epistasis_coverage": cov,
+                "epistasis_null_reason": f"coverage {cov:.3f} below "
+                                         f"{MIN_EPISTASIS_COVERAGE} or n<30"}
     pred, obs = np.asarray(pred), np.asarray(obs)
     ss_res = float(((obs - pred) ** 2).sum())
     ss_tot = float(((obs - obs.mean()) ** 2).sum())
@@ -221,7 +233,8 @@ def seed_to_target(df: pd.DataFrame, target_mask: np.ndarray,
 
 def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
                n_gain: int = 100, n_cycles: int = 40,
-               library_type: str = "substitution") -> dict:
+               library_type: str = "substitution",
+               endpoint: str = "percentile", percentile: float = 0.001) -> dict:
     """Landscape covariates for one library.
 
     `library_type` is not cosmetic. Epistasis is an additive-model residual over multi-mutants
@@ -240,11 +253,24 @@ def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
         raise ValueError(f"library_type must be substitution|combinatorial, got {library_type!r}")
     df = load_library(name)
     score = df["score"].to_numpy(float)
-    thr = r_top * score.max()
-    tmask = score >= thr
+    if endpoint == "percentile":
+        # PRIMARY endpoint. A fraction-of-maximum threshold makes the target count a
+        # property of the score distribution's upper tail rather than of the design: on this
+        # set it returns exactly ONE target on 7 of the 16 libraries, at which point a
+        # contrast between two near-zero success rates is arithmetic rather than evidence.
+        # H1 is a between-library comparison and needs a target definition that means the
+        # same thing in each, so the percentile is primary and the fraction is secondary.
+        thr = float(np.quantile(score, 1.0 - percentile))
+        tmask = score >= thr
+    elif endpoint == "fraction_of_maximum":
+        thr = r_top * score.max()
+        tmask = score >= thr
+    else:
+        raise ValueError(f"endpoint must be percentile|fraction_of_maximum, got {endpoint!r}")
     n = len(df)
     rec = {
         "library": name,
+        "endpoint": endpoint,
         "size": n,
         "n_targets": int(tmask.sum()),
         "density_per_1e5": 1e5 * float(tmask.sum()) / n,
@@ -297,6 +323,9 @@ def main() -> int:
     ap.add_argument("--config", default=str(ROOT / "config" / "libraries.yaml"),
                     help="source of library_type per library; required for epistasis")
     ap.add_argument("--out", default=str(OUT / "landscape_covariates.csv"))
+    ap.add_argument("--endpoint", default="percentile",
+                    choices=["percentile", "fraction_of_maximum"])
+    ap.add_argument("--percentile", type=float, default=0.001)
     args = ap.parse_args()
 
     types = _library_types(Path(args.config))
@@ -308,7 +337,8 @@ def main() -> int:
                   f"Add it; the type is not guessed.", flush=True)
             continue
         print(f"[landscape] {name} ({lt}) ...", flush=True)
-        rows.append(covariates(name, library_type=lt))
+        rows.append(covariates(name, library_type=lt, endpoint=args.endpoint,
+                               percentile=args.percentile))
         print("  " + "  ".join(f"{k}={v}" for k, v in rows[-1].items()
                                if k in ("size", "n_targets", "density_per_1e5",
                                         "epistasis_rank", "local_optima_per_1e5",

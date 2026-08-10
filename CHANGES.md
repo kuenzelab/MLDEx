@@ -126,3 +126,46 @@ Every reference to the legacy names `MAP` and `fastbench` is replaced: package p
 imports, CSV names (`fastbench_master.csv` → `mldex_master.csv`), cache and structure
 directories, the environment name, and the corpus name (`MLDEBench145k` → `MLDEx-145k`).
 Zero residual references in `src/`.
+
+---
+
+## 8. `MLDEprism-16` locked (2026-08-10)
+
+**Naming, confirmed.** `MLDEx` is the project; `MLDEprism-16` is the library set only.
+
+**Data pinned.** ProteinGym 1.3 from Zenodo `10.5281/zenodo.15293562` — the canonical
+`marks.hms.harvard.edu` host was unreachable. All three MD5s verified against the record:
+archive `ca1a4d46941ef33cc972245347118c7d`, catalogue `c434631737013fceb56efc98056151e0`,
+AF2 structures `442881616899de02cd1c1b0a57badd37`. 217 assay tables, 197 structures;
+**16/16 libraries have both a table and a structure.**
+
+**The decorrelation worked.** Epistasis versus library size moves from **+0.80 on the
+four-library pilot to −0.10 on the 16**. The collinearity that made the ceiling analysis
+unidentifiable is broken, and the credit goes to the libraries that are *small and
+combinatorial* — ParD/ParE, GCN4, the two stability domains — which the pilot had none of.
+Achieved **worst pairwise |ρ| = 0.567** (epistasis vs local optima) over the model covariate
+set. Recorded in `config/libraries.yaml` before launch, as the pre-registration requires.
+
+**Three covariates dropped from the model, each for a stated reason.** `budget_fraction_pct`
+is definitional — it *is* a function of size, ρ = −1.00, so including it makes worst-|ρ|
+trivially 1.0. `density_per_1e5` is constant by construction under the new primary endpoint.
+`navigability` is ρ = −0.89 with local optima — the same construct measured twice. All three
+remain in the reported covariate table as descriptives.
+
+**Epistasis coverage floor added (25%).** A count floor alone was not enough: PARD3b clears
+30 usable multi-mutants at 1.9% coverage, and a residual measured on 1.9% of a library's
+combinations describes which combinations were assayed as much as the landscape. Epistasis
+is therefore measured on **9** libraries, not 11 — GCN4 (0.3% coverage) and PARD3b fall
+below the floor and return null, for the same reason a substitution library does.
+
+**Flagged, and it changes a test.** Under the ratified primary endpoint (top 0.1 percentile)
+the target count is 0.1% of the library *by construction*, so density is constant across all
+16 and **H2 would be vacuous**. H2 is therefore evaluated at the secondary
+fraction-of-maximum endpoint, where density genuinely varies. Recorded in
+`preregistration.md` §1 rather than discovered during analysis.
+
+**Errors in the work order, corrected not absorbed.** GB1 is 4-site, not 3-site (76 singles
+= 4 × 19). The PhoQ landscape is Podgornaia & Laub 2015, not Poelwijk. Six of the seven
+requested Tier-2 libraries and PhoQ are absent from ProteinGym 1.3 entirely; the stated
+fallback chain terminates (PhoQ → second TrpB → also absent). ParD/ParE was substituted and
+flagged. Deferred by decision: the six absent landscapes are not pursued.

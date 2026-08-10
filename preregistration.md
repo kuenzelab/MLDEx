@@ -34,7 +34,11 @@ moderate-heterogeneity boundary. Both, not either.
 **H2 — SECONDARY. Target density is not the explanation.** Between-library variation in
 decision ranking is not accounted for by target density alone.
 
-*Test.* Density as the sole library-level covariate. Difficulty is measured on the **guided
+*Test.* Density as the sole library-level covariate, **evaluated at the SECONDARY endpoint**.
+This is forced by §3.1 and is recorded here rather than discovered later: under the primary
+percentile endpoint the target count is 0.1% of the library by construction, so density is
+constant across all 16 (100.0-230.0 per 10^5) and H2 would be vacuous. Density only varies
+under the fraction-of-maximum endpoint, so that is where it is tested. Difficulty is measured on the **guided
 arms only** — a uniformly random arm's success rate is close to a restatement of density, so
 including it builds the covariate into the outcome. This is a change from the published
 corpus, where the equal-weight average over three policies gave a different library ordering.
@@ -190,10 +194,12 @@ the affected analysis is run.
 
 1. ~~Final library set~~ — **fixed**: `config/libraries.yaml`, 16 entries, every accession
    verified against the ProteinGym 1.3 catalogue.
-2. Achieved worst-|ρ| over the combinatorial subset → run `mldex.landscape.select_libraries`
-   once the archive is downloaded, then record it here.
-3. ProteinGym 1.3 archive retrieval date and MD5.
-4. Whether the six requested combinatorial landscapes absent from ProteinGym (TrpB ×3, TEV,
-   T7-RNAP, DHFR-combinatorial) and PhoQ are ingested from primary sources. **Not required
-   for Story A**; they would extend H3's pilot, and each carries its own normalisation and
-   wild-type convention to defend. See `docs/library_verification.md`.
+2. ~~Achieved worst-|ρ|~~ — **measured: 0.567** (epistasis vs local optima), over the
+   covariate set fixed in `config/libraries.yaml`. Epistasis is decorrelated from library
+   size at ρ = −0.10, against +0.80 in the four-library pilot: the collinearity that made
+   the pilot unidentifiable is broken.
+3. ~~ProteinGym 1.3 archive retrieval date and MD5~~ — **done, 2026-08-10**, from Zenodo
+   10.5281/zenodo.15293562; all three MD5s verified. Structures available for 16/16.
+4. ~~Whether the six absent combinatorial landscapes are ingested~~ — **deferred by
+   decision, 2026-08-10.** Not required for Story A. Revisited only in a future Story-B pass
+   and only if the H3 pilot on the present set justifies the curation risk. Not pursued now.
