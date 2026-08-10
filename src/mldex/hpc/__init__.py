@@ -1,6 +1,5 @@
-# HPC layer for mldex: campaign grid + walltime-aware requeue runner
-# campaign grid -> scheduled runs on the cluster
+# Cluster campaign runner and preflight checks.
+# campaign grid -> scheduled, resume-safe runs
 #
 # Author: Raj
 # License: MIT
-"""HPC layer for mldex: campaign grid + walltime-aware requeue runner."""
