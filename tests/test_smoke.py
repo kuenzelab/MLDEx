@@ -241,3 +241,22 @@ def test_selector_uses_the_config_covariate_set(tmp_path, capsys):
     cfg = yaml.safe_load((root / "config" / "libraries.yaml").read_text())
     for c in cfg["selection"]["covariates"]:
         assert c in out.stdout
+
+
+def test_tuning_protocol_is_executed_not_just_declared():
+    """The pre-registered allocation must come out of the code, not only the config."""
+    import yaml
+    from mldex.simulation.hpo import n_hyperparameters, trials_for
+    from mldex.simulation.mlde import MLDEConfig, _resolve_trials
+    root = Path(__file__).resolve().parents[1]
+    cfg = yaml.safe_load((root / "config" / "regressors.yaml").read_text())
+    run = MLDEConfig()
+    assert run.hpo_mode == "per_search_space", "equalised tuning is not the default"
+    for r in cfg["regressors"]:
+        m = r["name"]
+        assert n_hyperparameters(m) == r["n_hyperparameters"], m
+        expected = 0 if r["n_hyperparameters"] == 0 else r["trials"]
+        assert trials_for(m) == expected, m
+        assert _resolve_trials(run, m) == expected, m
+    legacy = MLDEConfig(hpo_mode="flat")
+    assert _resolve_trials(legacy, "xgboost") == 20, "legacy flat mode is unreachable"

@@ -48,7 +48,10 @@ class MLDEConfig:
     n_cancel: int = 10
     ensemble_k: int = 3
     hpo_every: int = 0
-    hpo_trials: int = 20
+    hpo_mode: str = "per_search_space"   # "per_search_space" (equalised) | "flat" (legacy)
+    hpo_trials: int = 20                 # used only when hpo_mode == "flat"
+    hpo_trials_per_hyperparameter: int = 10
+    hpo_trials_min: int = 20
     hpo_cv: int = 3
     global_seed: int | None = 20260806
 
@@ -157,6 +160,28 @@ def _select_start(y, ddg, cfg, rng, target):
     return rng.choice(elig, size=min(cfg.n_start, len(elig)), replace=False)
 
 
+def _resolve_trials(cfg, model: str) -> int:
+    """Optuna trials for this run, under the configured tuning protocol.
+
+    `per_search_space` is the pre-registered default (preregistration.md 3.3): the
+    allocation scales with the number of hyperparameters the model actually tunes, so the
+    levels of the regressor factor are searched equally. `flat` reproduces the published
+    corpus, where every regressor got the same 20 trials regardless of search-space size and
+    trials per hyperparameter therefore ran from 20 down to 3.3.
+
+    This is the point at which the pre-registration became executable rather than declared:
+    the protocol was fixed in config and in the pre-registration while the code still used a
+    flat 20, so a launch would have reproduced the exact inequality the document says it
+    removes.
+    """
+    if getattr(cfg, "hpo_mode", "flat") != "per_search_space":
+        return int(cfg.hpo_trials)
+    from .hpo import trials_for
+    return trials_for(model,
+                      per_hyperparameter=int(cfg.hpo_trials_per_hyperparameter),
+                      minimum=int(cfg.hpo_trials_min))
+
+
 def _seed_everything(seed: int) -> None:
     """Seed every global RNG a run can reach, so a campaign is reproducible by seed.
 
@@ -240,7 +265,7 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
         if cfg.hpo_every > 0 and (cycle - 1) % cfg.hpo_every == 0:
             from .hpo import tune
             hpo_params = tune(cfg.model, Xtr, ytr, seed=cfg.seed,
-                              n_trials=cfg.hpo_trials, cv=cfg.hpo_cv)
+                              n_trials=_resolve_trials(cfg, cfg.model), cv=cfg.hpo_cv)
         mean, std = _fit_predict(cfg.model, Xtr, ytr, X[pool], need_std, rng,
                                  cfg.ensemble_k, params=hpo_params)
         yt_pool = y[pool]

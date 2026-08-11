@@ -127,6 +127,69 @@ def has_space(model):
     return model in SEARCH_SPACES
 
 
+class _CountingTrial:
+    """A stand-in trial that records how many hyperparameters a search space asks for."""
+
+    def __init__(self):
+        self.n = 0
+
+    def _count(self, *a, **k):
+        self.n += 1
+        return 0
+
+    suggest_float = suggest_int = suggest_categorical = _count
+
+    def suggest_float(self, name, low, high, **k):      # noqa: F811
+        self.n += 1
+        return float(low)
+
+    def suggest_int(self, name, low, high, **k):        # noqa: F811
+        self.n += 1
+        return int(low)
+
+    def suggest_categorical(self, name, choices, **k):  # noqa: F811
+        self.n += 1
+        return choices[0]
+
+
+def n_hyperparameters(model: str) -> int:
+    """How many hyperparameters `model`'s search space tunes.
+
+    Derived by running the space against a counting stub rather than read from a table.
+    A hand-maintained count is a second source of truth that drifts the moment a search
+    space gains a parameter, and the whole point of the equalised protocol is that the
+    allocation tracks the space. config/regressors.yaml documents the numbers and a test
+    asserts it agrees with this function.
+    """
+    if not has_space(model):
+        return 0
+    stub = _CountingTrial()
+    try:
+        SEARCH_SPACES[model](stub)
+    except Exception:
+        return 0
+    return stub.n
+
+
+def trials_for(model: str, per_hyperparameter: int = 10, minimum: int = 20) -> int:
+    """Optuna trials for `model` under the equalised protocol.
+
+    The published corpus gave every regressor 20 trials whatever the size of its search
+    space, so trials per hyperparameter ran from 20 (ridge, GP) down to 3.3 (XGBoost) and
+    the levels of the regressor factor were NOT equally searched. Unequal search ADDS spread
+    between levels, which inflates the between-regressor standard deviation -- the direction
+    that manufactures the regressor-versus-representation contrast rather than obscuring it.
+    Bounded in the published study at +2.39 pp restricted to the equally-searched regressors
+    and +2.55 pp with the dimensionality component removed, against +3.86 pp as reported.
+
+    max(minimum, per_hyperparameter x n) so a one-parameter space is not starved and a
+    six-parameter one is not favoured. `linear` has no space and is never tuned, so the
+    allocation was never unequal for it.
+    """
+    n = n_hyperparameters(model)
+    return 0 if n == 0 else max(minimum, per_hyperparameter * n)
+
+
 def _cv_spearman(model, params, X, y, cv, seed):
     """Mean fold Spearman of a candidate config (ranking-relevant for MLDE)."""
     kf = KFold(n_splits=cv, shuffle=True, random_state=seed)
