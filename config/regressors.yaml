@@ -1,0 +1,36 @@
+# The 9 regressor levels, with the tuning allocation each receives.
+# Single source of truth for the regressor factor; mirrors mldex.analysis.style.MODELS.
+#
+# Author: Raj
+# License: MIT
+#
+# n_hyperparameters is counted from the Optuna search spaces in
+# mldex.simulation.hpo. trials = max(min_trials, 10 x n_hyperparameters), which is the
+# equalised protocol fixed in preregistration.md 3.3.
+#
+# The published corpus gave every regressor 20 trials regardless of search-space size, so
+# trials per hyperparameter ran from 20 down to 3.3 and the levels were NOT equally searched.
+# That inequality inflates the between-regressor spread -- the direction that manufactures
+# the regressor-versus-representation contrast rather than obscuring it. Bounded in the
+# published study at +2.39 pp (restricted to equally-searched regressors) and +2.55 pp
+# (dimensionality component removed) against +3.86 pp as reported.
+
+trials_per_hyperparameter: 10
+min_trials: 20
+
+regressors:
+  - {name: linear,           family: linear,         n_hyperparameters: 0, trials: 20}
+  - {name: ridge,            family: linear,         n_hyperparameters: 1, trials: 20}
+  - {name: elastic_net,      family: linear,         n_hyperparameters: 2, trials: 20}
+  - {name: svr,              family: kernel,         n_hyperparameters: 3, trials: 30}
+  - {name: gaussian_process, family: kernel,         n_hyperparameters: 1, trials: 20}
+  - {name: rf,               family: tree_ensemble,  n_hyperparameters: 4, trials: 40}
+  - {name: lightgbm,         family: tree_ensemble,  n_hyperparameters: 5, trials: 50}
+  - {name: xgboost,          family: tree_ensemble,  n_hyperparameters: 6, trials: 60}
+  - {name: mlp,              family: neural_network, n_hyperparameters: 2, trials: 20}
+
+n_levels: 9
+
+# linear has no search space, so "20 trials" is not a constraint on it -- it is the one level
+# for which the allocation was never unequal.
+native_predictive_variance: [gaussian_process, rf]

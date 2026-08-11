@@ -169,3 +169,25 @@ fraction-of-maximum endpoint, where density genuinely varies. Recorded in
 requested Tier-2 libraries and PhoQ are absent from ProteinGym 1.3 entirely; the stated
 fallback chain terminates (PhoQ → second TrpB → also absent). ParD/ParE was substituted and
 flagged. Deferred by decision: the six absent landscapes are not pursued.
+
+## 9. Completion pass (2026-08-11)
+
+**Connectivity floor for the graph metrics (50%).** Ruggedness and navigability are graph
+statistics, and a graph built from a thinly sampled library is mostly isolated vertices.
+GCN4 is 7% connected and was reporting 21,081 local optima per 10⁵; PARD3b 37% and 29,106.
+Those describe what ProteinGym assayed, not the landscape. Both, and GFP at 42%, now return
+null with the reason attached — the same treatment the epistasis coverage floor applies, for
+the same reason. The achieved worst |ρ| is unchanged at 0.567, so the three were not driving
+it; the floor removes a distortion rather than a result.
+
+**`config/representations.yaml` and `config/regressors.yaml` added.** `factors.yaml`
+referenced both and neither existed. They now carry the 28 representation levels by family
+(with `needs_structure`) and the 9 regressors with their per-search-space tuning allocation,
+and a test asserts they match `style.EMBEDDINGS` / `style.MODELS` exactly so config and code
+cannot drift.
+
+**Top-level `Makefile`.** `make test` / `landscape` / `analysis`. The default chain no longer
+runs the manuscript-coupled stages, which is why `make all` previously could not succeed in
+this repository at all.
+
+**11 smoke tests**, up from 9: config-vs-code drift, and the connectivity floor.

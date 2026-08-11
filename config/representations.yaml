@@ -1,0 +1,36 @@
+# The 28 representation levels of the factorial, grouped by family.
+# Single source of truth for the representation factor; mirrors mldex.analysis.style.EMBEDDINGS.
+#
+# Author: Raj
+# License: MIT
+#
+# `needs_structure: true` families require a PDB in data/structures. All 16 libraries in
+# MLDEprism-16 have an AF2 structure (ProteinGym_AF2_structures.zip, MD5 4428816…), so no
+# library drops a representation for want of one.
+#
+# `site:` restricts per-residue features to the mutated positions; `delta:` takes the
+# difference from wild type there. Their feature dimension is capped by library_type:
+# combinatorial -> n_sites; substitution -> protein-length-dependent (published Table S3).
+
+families:
+  one_hot:            {members: [one_hot], needs_structure: false}
+  substitution_matrix: {members: [blosum45, blosum50, blosum62, blosum80, blosum90],
+                       needs_structure: false}
+  physicochemical:    {members: [georgiev, kidera, physchem], needs_structure: false}
+  protein_language_model:
+                      {members: [esm2_t33_650M, prot_t5, prost_t5, ankh_base, esmc_600m],
+                       needs_structure: false}
+  structure_based:    {members: [saprot_650m, prosst, venus_rem, esm_if1,
+                                 proteinmpnn_probs, slae], needs_structure: true}
+  site_restricted:    {members: ["site:georgiev", "site:prot_t5", "site:esm2_t33_650M",
+                                 "site:slae"], needs_structure: false}
+  delta_wild_type:    {members: ["delta:georgiev", "delta:prot_t5", "delta:esm2_t33_650M",
+                                 "delta:slae"], needs_structure: false}
+
+n_levels: 28
+
+# esmc_600m is a level of the design and is EXCLUDED from the separability claim
+# (preregistration.md 3.4): its read-out layer was chosen on held-out data while every other
+# language model enters with its conventional read-out, so any comparison involving it is
+# between a tuned level and untuned ones.
+excluded_from_separability_claim: [esmc_600m]

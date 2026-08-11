@@ -25,15 +25,18 @@ prediction, which is what distinguishes this from ProteinGym and FLIP.
   resolution of 14.2 pp, across a 180-fold spread in compute. Differences below that bound
   are not ruled out.
 
-**Ceiling — attempted, not established.** That some property of the landscape, *measurable
-before a campaign*, predicts which decision to prioritise.
+**Ceiling — an exploratory pilot, not a gate.** That some property of the landscape,
+*measurable before a campaign*, predicts which decision to prioritise. Reported as
+exploratory whatever it returns; no claim in the abstract rests on it.
 
-This is labelled exploratory and will be reported that way whatever it returns. In the
-four-library corpus every candidate covariate is collinear — epistasis with library size at
-Spearman +0.80, epistasis with navigability at +1.00 — so the model is unidentifiable there,
-and sixteen libraries do not fix it unless they are chosen *against* the collinearity. The
-design therefore reports its **achieved worst pairwise |ρ|** as a quantity, rather than
-claiming a model it cannot support. See `preregistration.md` §1.
+In the four-library corpus every candidate covariate was collinear — epistasis with library
+size at Spearman **+0.80**, epistasis with navigability at +1.00 — so the model was
+unidentifiable, and sixteen libraries would not fix that unless chosen *against* the
+collinearity. The expansion set `MLDEprism-16` was chosen that way, and it worked:
+**epistasis vs size is now −0.10**, with an achieved **worst pairwise |ρ| of 0.567**
+(epistasis vs local optima). The libraries that break it are the ones that are *small and
+combinatorial* — ParD/ParE, GCN4, the stability domains — which the pilot had none of.
+See `docs/library_verification.md` and `preregistration.md` §1.
 
 ---
 
@@ -41,7 +44,7 @@ claiming a model it cannot support. See `preregistration.md` §1.
 
 ```
 mldex/
-├── config/              factor levels, library set, endpoint, seeding rule
+├── config/              factors, representations, regressors, the 16-library set
 ├── src/mldex/
 │   ├── simulation/      campaign engine — seeded, stable-sorted
 │   ├── landscape/       landscape covariates + the decorrelating library selector
@@ -62,14 +65,18 @@ pip install -e .
 pytest                                  # must pass before any cluster launch
 ```
 
-## Reproducing the analysis
+## Running it
 
 ```bash
-make -C src/mldex/analysis all
+make test          # smoke tests: no cluster, no data
+make landscape     # covariates for all 16 libraries + the achieved worst |rho|
+make analysis      # the full regenerate-every-number pipeline (needs an archived run log)
 ```
 
-regenerates every table, figure and reported number from the archived run log. Fetch the log
-first — see `data/README.md`.
+`make landscape` runs today on the pinned ProteinGym 1.3 tables. `make analysis` needs
+`results/derived/*.parquet` from a run log — fetch it first, see `data/README.md`. Four of
+its stages also write into a manuscript tree that is not part of this repository; they are
+carried for provenance and are not in the default chain.
 
 ## Reproducibility — read this before comparing to the published corpus
 

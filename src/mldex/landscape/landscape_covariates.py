@@ -78,6 +78,14 @@ _MUT = re.compile(r"^([A-Z])(\d+)([A-Z*])$")
 # measured, below which epistasis is reported as null rather than as a number.
 MIN_EPISTASIS_COVERAGE = 0.25
 
+# Minimum fraction of a library's variants that HAVE a measured Hamming-1 neighbour, below
+# which ruggedness and navigability are reported as null rather than as numbers. Both are
+# graph statistics, and a graph built from a thinly sampled library is mostly isolated
+# vertices: GCN4 is 7% connected and reports 21,081 local optima per 1e5, PARD3b is 37% and
+# reports 29,106. Those are statements about what ProteinGym assayed, not about the
+# landscape, and left in they dominate every correlation the covariate model rests on.
+MIN_CONNECTED_FRACTION = 0.50
+
 
 def parse_mutant(s: str) -> tuple[tuple[int, str], ...] | None:
     """'A23V:K54R' -> ((23,'V'),(54,'R')). None if any token is unparseable."""
@@ -204,11 +212,15 @@ def ruggedness_and_navigability(df: pd.DataFrame, target_mask: np.ndarray) -> di
                 reaches[i] = True
                 break
     n_conn = int(has_nb.sum())
+    frac = float(has_nb.mean())
+    usable = n_conn > 0 and frac >= MIN_CONNECTED_FRACTION
     return {"n_local_optima": int(is_opt.sum()),
-            "local_optima_per_1e5": (1e5 * float(is_opt.sum()) / n_conn
-                                     if n_conn else np.nan),
-            "connected_fraction": float(has_nb.mean()),
-            "navigability": float(reaches[has_nb].mean()) if n_conn else np.nan,
+            "local_optima_per_1e5": (1e5 * float(is_opt.sum()) / n_conn) if usable else None,
+            "connected_fraction": frac,
+            "navigability": float(reaches[has_nb].mean()) if usable else None,
+            "graph_null_reason": (None if usable else
+                                  f"connected fraction {frac:.2f} below "
+                                  f"{MIN_CONNECTED_FRACTION}"),
             "n_edges_uphill": int(sum(len(a) for a in adj_up))}
 
 

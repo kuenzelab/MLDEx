@@ -178,3 +178,45 @@ def test_epistasis_is_null_not_defaulted_for_substitution(tmp_path):
 
     with pytest.raises(ValueError):
         lc.covariates("SUBST", library_type="guess")
+
+
+def test_config_matches_code():
+    """config/ is the single source of truth and must not drift from the factor lists."""
+    import importlib.util
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "st", root / "src" / "mldex" / "analysis" / "style.py")
+    style = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(style)
+
+    reps = yaml.safe_load((root / "config" / "representations.yaml").read_text())
+    members = [m for f in reps["families"].values() for m in f["members"]]
+    assert sorted(members) == sorted(style.EMBEDDINGS)
+    assert len(members) == reps["n_levels"] == 28
+
+    regs = yaml.safe_load((root / "config" / "regressors.yaml").read_text())
+    assert sorted(r["name"] for r in regs["regressors"]) == sorted(style.MODELS)
+    assert len(regs["regressors"]) == regs["n_levels"] == 9
+    for r in regs["regressors"]:
+        expected = max(regs["min_trials"],
+                       regs["trials_per_hyperparameter"] * r["n_hyperparameters"])
+        assert r["trials"] == expected, f"{r['name']} tuning allocation is inconsistent"
+
+
+def test_graph_metrics_null_below_connectivity_floor(tmp_path):
+    """A thinly sampled library must not report ruggedness computed on its few edges."""
+    from mldex.landscape import landscape_covariates as lc
+    rng = np.random.default_rng(1)
+    # 200 variants at DISTINCT positions -> almost no Hamming-1 neighbours
+    muts = [f"A{i}V:A{i+500}L" for i in range(1, 201)]
+    d = tmp_path / "libraries"; d.mkdir()
+    pd.DataFrame({"mutant": muts,
+                  "Norm_Score_1": rng.random(len(muts))}).to_csv(d / "SPARSE.csv",
+                                                                 index=False)
+    lc.DATA = d
+    rec = lc.covariates("SPARSE", library_type="combinatorial")
+    assert rec["connected_fraction"] < lc.MIN_CONNECTED_FRACTION
+    assert rec["local_optima_per_1e5"] is None
+    assert rec["navigability"] is None
+    assert rec["graph_null_reason"]
