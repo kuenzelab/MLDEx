@@ -191,3 +191,36 @@ runs the manuscript-coupled stages, which is why `make all` previously could not
 this repository at all.
 
 **11 smoke tests**, up from 9: config-vs-code drift, and the connectivity floor.
+
+## 10. Tuning protocol executed; campaign re-estimated (2026-08-11)
+
+**The pre-registration was not implemented.** §3.3 and `config/regressors.yaml` fixed the
+allocation at ≥10 Optuna trials per tuned hyperparameter; the code still passed a flat
+`n_trials=20` and nothing read the config. A launch would have reproduced the exact
+inequality the document says it removes — the one that inflates the between-regressor spread.
+Now executed: `hpo.trials_for()` = max(20, 10 × d), default `hpo_mode="per_search_space"`,
+legacy flat-20 reachable as `hpo_mode="flat"` for reproducing the published corpus.
+
+The hyperparameter count is **derived** by running each search space against a counting stub,
+not read from a table — a hand-maintained count is a second source of truth that drifts the
+moment a space gains a parameter. `config/regressors.yaml` documents the numbers and a test
+asserts the two agree.
+
+**Cost of equalising, measured not assumed.** HPO-only multipliers measured on a real library
+match the trial ratio (svr 1.51 vs 1.5, rf 1.98 vs 2.0, lightgbm 2.60 vs 2.5), confirming the
+tuning portion scales linearly in trials. The run-level multiplier depends additionally on
+HPO's share of a run, which is being measured per regressor.
+
+**Campaign estimate**, `tools/estimate_campaign.py`, projected from per-(library, regressor)
+timings in the published corpus with a per-regressor log-log size scaling, rather than from a
+global mean — the failure mode that made every earlier estimate on this project too low.
+
+| | CPU-hours | 512 cores |
+|---|---|---|
+| flat-20 tuning (published protocol) | 115,702 | 9.4 days |
+| equalised, upper bound | 226,998 | 18.5 days |
+
+The upper bound charges the whole run as though it were tuning; the truth lies between and is
+being pinned by the share measurement. **XGBoost alone is 88,289 CPU-hours, 39% of the
+total**, because six hyperparameters buy it 60 trials against ridge's 20. That is the price of
+equalisation, and it is concentrated in one level.
