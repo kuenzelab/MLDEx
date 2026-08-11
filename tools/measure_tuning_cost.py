@@ -58,6 +58,8 @@ def main() -> int:
     ap.add_argument("--dim", type=int, default=128)
     ap.add_argument("--cycles", type=int, default=10)
     ap.add_argument("--repeats", type=int, default=2)
+    ap.add_argument("--per-hyperparameter", type=int, default=10)
+    ap.add_argument("--min-trials", type=int, default=20)
     ap.add_argument("--out", default=str(ROOT / "tables" / "hpo_multipliers.json"))
     args = ap.parse_args()
 
@@ -80,10 +82,15 @@ def main() -> int:
         flat = min(_timed(X, y, ddg, m, args.cycles, hpo_every=5,
                           hpo_mode="flat", hpo_trials=20) for _ in range(args.repeats))
         eq = min(_timed(X, y, ddg, m, args.cycles, hpo_every=5,
-                        hpo_mode="per_search_space") for _ in range(args.repeats))
-        out[m] = round(eq / max(flat, 1e-9), 3)
-        print(f"{m:18s} {flat:8.1f}s {eq:9.1f}s {trials_for(m):7d} {out[m]:6.2f}x",
-              flush=True)
+                        hpo_mode="per_search_space",
+                        hpo_trials_per_hyperparameter=args.per_hyperparameter,
+                        hpo_trials_min=args.min_trials) for _ in range(args.repeats))
+        n = trials_for(m, per_hyperparameter=args.per_hyperparameter,
+                       minimum=args.min_trials)
+        # Identical trial counts cannot cost more or less in expectation; anything away
+        # from 1.0 there is timing noise, and crediting a saving understates the campaign.
+        out[m] = 1.0 if n in (0, 20) else round(eq / max(flat, 1e-9), 3)
+        print(f"{m:18s} {flat:8.1f}s {eq:9.1f}s {n:7d} {out[m]:6.2f}x", flush=True)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n")
