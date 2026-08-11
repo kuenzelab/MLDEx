@@ -125,7 +125,10 @@ def main() -> int:
     ap.add_argument("--covariate-table",
                     default="results/tables/landscape_covariates.csv")
     ap.add_argument("-k", type=int, default=16)
-    ap.add_argument("--covariates", nargs="*", default=DEFAULT_COVARIATES)
+    ap.add_argument("--covariates", nargs="*", default=None,
+                    help="default: selection.covariates from config/libraries.yaml")
+    ap.add_argument("--config", default=str(Path(__file__).resolve().parents[3]
+                                            / "config" / "libraries.yaml"))
     ap.add_argument("--pin", nargs="*", default=["GFP", "PHOT", "RASK", "YAP1"],
                     help="libraries that must be retained (the corpus already run)")
     ap.add_argument("--min-combinatorial", type=int, default=8)
@@ -134,7 +137,23 @@ def main() -> int:
     args = ap.parse_args()
 
     pool = pd.read_csv(args.covariate_table)
-    cov = [c for c in args.covariates if c in pool.columns]
+    # The covariate set is fixed in config, not defaulted here. Running with a different set
+    # silently reports a different worst-|rho| than the one the pre-registration records --
+    # the module default returns 0.885 where the fixed set returns 0.567, because the default
+    # still carries density (constant under the primary endpoint) and navigability
+    # (rho -0.89 with local optima). One source of truth, or the number means nothing.
+    cov_req = args.covariates
+    if cov_req is None:
+        cfg = Path(args.config)
+        if cfg.exists():
+            import yaml
+            sel = (yaml.safe_load(cfg.read_text()) or {}).get("selection", {})
+            cov_req = sel.get("covariates") or DEFAULT_COVARIATES
+            print(f"covariates from {cfg.name}: {cov_req}")
+        else:
+            cov_req = DEFAULT_COVARIATES
+            print(f"no config at {cfg}; falling back to module defaults")
+    cov = [c for c in cov_req if c in pool.columns]
     print(f"pool: {len(pool)} candidate libraries; covariates: {cov}")
     print(f"worst |rho| over the WHOLE pool: {worst_abs_corr(pool, cov):.3f}")
 

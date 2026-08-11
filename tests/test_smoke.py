@@ -220,3 +220,24 @@ def test_graph_metrics_null_below_connectivity_floor(tmp_path):
     assert rec["local_optima_per_1e5"] is None
     assert rec["navigability"] is None
     assert rec["graph_null_reason"]
+
+
+def test_selector_uses_the_config_covariate_set(tmp_path, capsys):
+    """The reported worst-|rho| must come from the covariate set the config fixes."""
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    tbl = root / "tables" / "landscape_covariates.csv"
+    if not tbl.exists():
+        pytest.skip("covariate table not built")
+    out = subprocess.run(
+        [sys.executable, str(root / "src" / "mldex" / "landscape" / "select_libraries.py"),
+         "--covariate-table", str(tbl), "--out", str(tmp_path / "sel.csv"),
+         "-k", "16", "--min-per-assay", "0"],
+        capture_output=True, text=True, cwd=root)
+    assert out.returncode == 0, out.stderr
+    assert "covariates from libraries.yaml" in out.stdout, \
+        "selector fell back to module defaults instead of the config"
+    import yaml
+    cfg = yaml.safe_load((root / "config" / "libraries.yaml").read_text())
+    for c in cfg["selection"]["covariates"]:
+        assert c in out.stdout

@@ -26,7 +26,7 @@ covariates:
 select: covariates
 	$(PY) src/mldex/landscape/select_libraries.py \
 	    --covariate-table tables/landscape_covariates.csv \
-	    --out tables/selected_libraries.csv -k 16
+	    --out tables/selected_libraries.csv -k 16 --min-per-assay 0
 
 landscape: select
 
