@@ -218,9 +218,39 @@ global mean — the failure mode that made every earlier estimate on this projec
 | | CPU-hours | 512 cores |
 |---|---|---|
 | flat-20 tuning (published protocol) | 115,702 | 9.4 days |
-| equalised, upper bound | 226,998 | 18.5 days |
+| **equalised, measured** | **203,827** | **16.6 days** |
 
-The upper bound charges the whole run as though it were tuning; the truth lies between and is
-being pinned by the share measurement. **XGBoost alone is 88,289 CPU-hours, 39% of the
-total**, because six hyperparameters buy it 60 trials against ridge's 20. That is the price of
-equalisation, and it is concentrated in one level.
+Multipliers measured per regressor on an idle machine, minimum of repeated timings
+(`tools/measure_tuning_cost.py`): lightgbm 3.47×, xgboost 2.12×, rf 1.75×, svr 1.28×, and
+1.00× for every regressor whose trial count is unchanged.
+
+**lightgbm exceeds its own analytic ceiling and the reason is real.** If only the tuning
+portion scaled, 50 trials against 20 would cap the multiplier at 2.5×; it measures 3.47×.
+A larger trial budget selects a *bigger* model — n_estimators × num_leaves goes from 1,700 at
+20 trials to 6,000 at 50 — and that cost is then paid on every remaining cycle, not just
+during tuning. The same test on rf shows the opposite (40 trials picks 100 trees at depth 5
+where 20 picks 150 at depth 11), so the effect is model-dependent and cannot be assumed
+either way. This is why the multipliers are measured per regressor rather than derived.
+
+The three boosted/bagged tree regressors carry **73%** of the campaign: xgboost 62,391
+CPU-hours, lightgbm 45,275, rf 41,350. Equalisation is not evenly distributed.
+
+*An earlier version of this section reported an upper bound of 226,998 CPU-hours from a
+contended measurement that also produced impossible figures (lightgbm 98.96×, xgboost 0.27×).
+That measurement is discarded in full; see §11.*
+
+## 11. Discarded measurement (2026-08-11)
+
+The first attempt at the tuning-cost multiplier ran two timing scripts concurrently on one
+workstation. The results were not merely noisy: xgboost came out at 0.27×, meaning a
+three-times-larger trial budget finished faster, and lightgbm at 98.96×. Both are impossible
+and the whole run is discarded.
+
+Two process disciplines are now enforced in `tools/measure_tuning_cost.py` and documented in
+its docstring: time one thing at a time, and take the **minimum** of repeats rather than the
+mean, because wall-clock has a hard floor and a long contaminated tail.
+
+A hypothesis offered for the anomalous rf figure — that a bigger trial budget selects a
+costlier model — was tested and **rejected for rf**, then found **true for lightgbm**. The rf
+anomaly was contention; the lightgbm one is real. Both are recorded because the difference
+between them is the reason the multipliers are measured per regressor.
