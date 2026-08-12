@@ -49,7 +49,7 @@ def register_residues(name):
 
 def _otf(method):
     def encode(sequences):
-        from src.generate_encodings import generate_sequence_encodings
+        from .otf import generate_sequence_encodings
         arrs = generate_sequence_encodings(method, list(sequences))
         return np.asarray([np.ravel(np.asarray(a, dtype=np.float32)) for a in arrs])
     return encode
@@ -58,7 +58,7 @@ def _otf(method):
 def _otf_residues(method):
     """Per-residue (L, d) arrays for a Code/src on-the-fly encoder (pre-flatten)."""
     def residues(sequences):
-        from src.generate_encodings import generate_sequence_encodings
+        from .otf import generate_sequence_encodings
         for a in generate_sequence_encodings(method, list(sequences)):
             yield np.asarray(a, dtype=np.float32)
     return residues

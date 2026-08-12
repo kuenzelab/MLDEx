@@ -20,6 +20,7 @@
 ##SBATCH --mail-type=END,FAIL
 #SBATCH --partition=capella          # H100 GPU cluster
 #SBATCH --array=0-31                 # 32 parallel encode shards (pairs split i/32); each 1 GPU
+#SBATCH --nodes=1                     # Capella's cli_filter requires an explicit node count
 #SBATCH --gres=gpu:1                 # one H100 per shard (Capella packs up to 4 shards/node)
 #SBATCH --cpus-per-task=14           # Capella caps cores at 14 per requested GPU
 #SBATCH --mem=180G                   # ~1/4 of the 768 GiB node
