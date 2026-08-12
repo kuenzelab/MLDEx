@@ -69,10 +69,19 @@ def build_grid(g):
     return rows
 
 
+def _env(name: str, default: str) -> str:
+    """Read MLDEX_<name>, falling back to the legacy FASTBENCH_<name>.
+
+    The predecessor's SLURM scripts export FASTBENCH_* and are still the reference runbook,
+    so both spellings are honoured rather than silently ignoring a variable an operator set.
+    """
+    return os.environ.get(f"MLDEX_{name}", os.environ.get(f"FASTBENCH_{name}", default))
+
+
 from collections import OrderedDict
 
 _MATRIX_CACHE = OrderedDict()
-_MATRIX_CACHE_MAX = max(1, int(os.environ.get("FASTBENCH_MATRIX_CACHE_MAX", "2")))
+_MATRIX_CACHE_MAX = max(1, int(_env("MATRIX_CACHE_MAX", "2")))
 
 
 def _load(dataset, embedding):
@@ -269,7 +278,14 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
     ran = 0
     buf = []
     flush_every = max(1, chunk_size)
-    _bs = max(1, int(os.environ.get("FASTBENCH_BATCH_SIZE", "8")))
+    # DEFAULT 1, not joblib's 8. With a batch of 8 the whole remaining queue is
+    # pre-dispatched in batches, so workers that finish early have nothing left to take
+    # while a few grind through batches containing a slow run. Measured on this project at
+    # 2 of 10 workers busy and 19% of available core-hours used, with run costs spanning
+    # 0.2 s to 280 s. The HPC campaign never set this and ran on the old default throughout,
+    # which is consistent with the straggler tail that was worked around by tripling
+    # cpus-per-task rather than fixed.
+    _bs = max(1, int(_env("BATCH_SIZE", "1")))
     gen = Parallel(n_jobs=n_jobs, backend="loky", verbose=0,
                    batch_size=_bs, return_as="generator")(
         delayed(_run_one)(s, n_cycles) for s in todo)

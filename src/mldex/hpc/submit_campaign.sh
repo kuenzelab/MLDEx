@@ -125,14 +125,14 @@ if [ "$NC" -eq 0 ] && [ "${FORCE_RUN:-0}" != "1" ]; then
 fi
 echo "[submit] $NC embedding cache(s) present in $CACHE_DIR"
 
-K="${SHARDS:-20}"                        # default: 20 Barnard nodes in parallel
+K="${SHARDS:-40}"                        # 40 allocations x 24 cores ~ 5 days
 if [ "$K" -le 1 ]; then
   RUN_ID=$(sbatch --parsable src/mldex/hpc/run.sbatch)
   echo "[submit] PHASE 2 campaign job (barnard): $RUN_ID (self-chains until COMPLETE)"
 else
   echo "[submit] sharding the sweep across $K Barnard nodes (parallel):"
   for i in $(seq 0 $((K - 1))); do
-    RID=$(sbatch --parsable --export=ALL,FASTBENCH_SHARD=$i/$K src/mldex/hpc/run.sbatch)
+    RID=$(sbatch --parsable --export=ALL,MLDEX_SHARD=$i/$K src/mldex/hpc/run.sbatch)
     echo "  shard $i/$K -> job $RID -> mldex_master.shard${i}of${K}.csv"
   done
   echo "[submit] when all shards finish, merge: "

@@ -283,3 +283,45 @@ cores such that tasks/core is at least ~40, or merge arms into one job.
 (library, representation) matrices, which is wasteful across nodes; sharding on the matrix
 group instead puts a few matrices on each node, so longest-first ordering inside a node does
 not thrash the page cache. That is the combination that gets both locality and a full node.
+
+## 13. HPC review against the real cluster (2026-08-12)
+
+Inspected the live Barnard workspace rather than reasoning from the scripts. `seff` on the
+completed jobs is the ground truth and it is not good:
+
+| | measured |
+|---|---|
+| CPU efficiency | **20–42%**, mean ~31% |
+| Memory efficiency | 79–**103%** of 240 GB |
+| Cores per job | 96 logical (from `--cpus-per-task=48`) |
+| Campaign jobs run | 589 `fb_campaign` + 39 esmc + 24 slae |
+
+**The campaign was memory-bound, not CPU-bound, and the cause is one line.**
+`mlde.run_mlde` filters the library with `X = X[keep]`. Fancy-indexing a memmap materialises
+a **private in-RAM copy per worker**, so the shared page cache is lost the moment the ΔΔG
+filter removes even one row — and on PHOT it removes 139 of 167,511. For PHOT × ESM2 that is
+857 MB per worker; at 94 workers with `MATRIX_CACHE_MAX=3` it is ~242 GB, which is exactly
+the 240 GB limit, exactly the 98–103% memory efficiency measured, and exactly why 27 of 40
+shards were OOM-killed at `n_jobs=104`. Workers then had to be held below cores, which is
+what the 31% CPU efficiency is.
+
+**The expansion does not inherit this.** Pre-registration §3.2 applies no prefilter, so
+`len(keep) == len(ddg)`, the copy is skipped and the memmap stays shared: ~857 MB once per
+node instead of per worker, a ~94× reduction. Memory stops being the constraint and workers
+can equal cores.
+
+Two further fixes now in `run.sbatch`, neither of which the old campaign had:
+
+- `MLDEX_BATCH_SIZE=1`. The old scripts never set it, so every HPC job ran on joblib's
+  default batch of 8 — the same dispatch starvation measured locally at 19% of core-hours.
+  This is consistent with the straggler tail that was worked around by tripling
+  `cpus-per-task` from 16 to 48 rather than fixed.
+- `MLDEX_ORDER=lpt` and `MLDEX_SHARD_BY=matrix`, so each allocation holds few matrices and
+  orders its own work longest-first.
+
+All six `.sbatch` files are migrated (they were missed in the original pass, which globbed
+only `*.py` and `*.sh`, leaving `submit_campaign.sh` pointing at a file that did not exist).
+`run.sbatch` is retargeted to 24 cores / 120 GB with every prior lesson kept and annotated:
+the `p_proteome` account switch, `nproc`-derived worker count for hyperthreading, one BLAS
+thread per worker, bounded matrix cache, 1-day backfill-eligible legs, USR1 grace trap,
+requeue, and the heartbeat/STATUS reporter.
