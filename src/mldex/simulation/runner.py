@@ -153,6 +153,17 @@ def run_grid(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40, resume=True, pre
     if resume and os.path.exists(out_csv):
         done = set(pd.read_csv(out_csv, usecols=["run_id"])["run_id"])
     todo = [s for s in scenarios if s["run_id"] not in done]
+    # Longest-processing-time first. Costs here span 4,341x, so the order decides how much
+    # of the allocation the tail wastes: at 512 cores a 5,000-task arm runs at 83%
+    # utilisation in grid order and 99% longest-first, a 20,000-task arm 95% -> 100%. The
+    # full 580k-run grid is near 100% either way, so this matters for the ARMS, not the
+    # main campaign. Disable with MLDEX_ORDER=grid.
+    try:
+        from .cost_model import order_longest_first
+        sizes = {s["dataset"]: 0 for s in todo}
+        todo = order_longest_first(todo, sizes=None)
+    except Exception as e:
+        print(f"[campaign] cost-ordering unavailable ({e}); keeping grid order", flush=True)
     print(f"[runner] {len(scenarios)} scenarios, {len(todo)} to run "
           f"({len(done)} already done)")
     if not todo:
@@ -185,13 +196,31 @@ def _append_rows(results, out_csv):
     return len(long_rows)
 
 
-def _in_shard(run_id, shard):
-    """True if run_id belongs to shard (i, K) — stable hash partition, no collisions."""
+def _in_shard(run_id, shard, scenario=None):
+    """True if this scenario belongs to shard (i, K).
+
+    Two partitions, chosen with MLDEX_SHARD_BY.
+
+    `run` (default) hashes the run id: shards get equal task COUNTS, and measured on this
+    grid equal cost to within 5%, but every shard touches every (library, representation)
+    matrix. That is fine on one node and wasteful across many, because each node then
+    materialises all 448 matrices instead of a few.
+
+    `matrix` hashes (dataset, embedding) instead, so a whole matrix group lands on one
+    shard. Each node holds few matrices and can order its own tasks longest-first without
+    thrashing the page cache. Cost balance is coarser -- groups differ in cost -- so prefer
+    it when K is small relative to the number of groups.
+    """
     if not shard:
         return True
     i, K = shard
     import hashlib
-    return int(hashlib.md5(run_id.encode()).hexdigest(), 16) % K == i
+    mode = os.environ.get("MLDEX_SHARD_BY", "run").lower()
+    if mode == "matrix" and scenario is not None:
+        key = f"{scenario['dataset']}|{scenario['embedding']}"
+    else:
+        key = run_id
+    return int(hashlib.md5(key.encode()).hexdigest(), 16) % K == i
 
 
 def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
@@ -221,7 +250,7 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
         - release workers promptly on budget stop
     """
     os.makedirs(RESULTS_DIR, exist_ok=True)
-    scenarios = [s for s in build_grid(grid) if _in_shard(s["run_id"], shard)]
+    scenarios = [s for s in build_grid(grid) if _in_shard(s["run_id"], shard, s)]
     done = set()
     if os.path.exists(out_csv):
         done = set(pd.read_csv(out_csv, usecols=["run_id"])["run_id"])

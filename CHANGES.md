@@ -254,3 +254,32 @@ A hypothesis offered for the anomalous rf figure — that a bigger trial budget 
 costlier model — was tested and **rejected for rf**, then found **true for lightgbm**. The rf
 anomaly was contention; the lightgbm one is real. Both are recorded because the difference
 between them is the reason the multipliers are measured per regressor.
+
+## 12. Scheduling: where the cores actually go idle (2026-08-12)
+
+Simulated the full grid under three orderings with predicted per-task costs
+(`tools/simulate_schedule.py`). **The main campaign is not the problem.** 580,608 tasks over
+even 4,096 cores is 142 tasks per core, and utilisation is 98.6-100% under any ordering; the
+tail is amortised away. Hash sharding is also fine -- it balances cost to within 5%.
+
+**The arms are the problem.** At 512 cores, in grid order:
+
+| tasks | tasks/core | grid order | longest-first |
+|---|---|---|---|
+| 1,296 | 2.5 | 37% | 37% |
+| 5,000 | 9.8 | 83% | **99%** |
+| 20,000 | 39 | 95% | **100%** |
+| 580,608 | 1,134 | 99.6% | 100% |
+
+Longest-processing-time-first ordering is now the default (`MLDEX_ORDER=grid` disables it),
+using a cost model fitted per regressor on the published corpus. Only the ORDER matters, so a
+coarse model suffices -- a prediction uniformly wrong by a factor still sorts correctly.
+
+**Below about ten tasks per core no ordering helps**, because 512 cores cannot be filled by
+2.5 tasks each when costs span 4,341×. That is a sizing rule, not a scheduling one: ask for
+cores such that tasks/core is at least ~40, or merge arms into one job.
+
+`MLDEX_SHARD_BY=matrix` added. The default run-id hash gives every shard every one of the 448
+(library, representation) matrices, which is wasteful across nodes; sharding on the matrix
+group instead puts a few matrices on each node, so longest-first ordering inside a node does
+not thrash the page cache. That is the combination that gets both locality and a full node.

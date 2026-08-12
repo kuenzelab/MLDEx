@@ -260,3 +260,20 @@ def test_tuning_protocol_is_executed_not_just_declared():
         assert _resolve_trials(run, m) == expected, m
     legacy = MLDEConfig(hpo_mode="flat")
     assert _resolve_trials(legacy, "xgboost") == 20, "legacy flat mode is unreachable"
+
+
+def test_longest_processing_time_ordering():
+    """Scheduling order must put the expensive runs first, and stay disableable."""
+    import os
+    from mldex.simulation.cost_model import order_longest_first, predicted_seconds
+    assert predicted_seconds("xgboost", 150_000) > predicted_seconds("ridge", 150_000)
+    sc = [{"dataset": "GB1", "embedding": "e", "model": m}
+          for m in ("ridge", "xgboost", "rf", "linear")]
+    got = [s["model"] for s in order_longest_first(sc)]
+    assert got[0] in ("rf", "xgboost", "gaussian_process"), got
+    assert got[-1] == "linear", got
+    os.environ["MLDEX_ORDER"] = "grid"
+    try:
+        assert [s["model"] for s in order_longest_first(sc)] == [s["model"] for s in sc]
+    finally:
+        os.environ.pop("MLDEX_ORDER", None)
