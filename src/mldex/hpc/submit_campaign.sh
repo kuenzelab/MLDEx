@@ -125,7 +125,11 @@ if [ "$NC" -eq 0 ] && [ "${FORCE_RUN:-0}" != "1" ]; then
 fi
 echo "[submit] $NC embedding cache(s) present in $CACHE_DIR"
 
-K="${SHARDS:-40}"                        # 40 allocations x 24 cores ~ 5 days
+# 80 allocations x 24 cores = 1,920 cores -> ~4.4 days at the pre-registered 10/hp tuning,
+# comfortably inside the 7-day target with room for queue waits between the 1-day legs.
+# 60 is the minimum that still fits (5.9 d); below that the target is at risk.
+# Each shard gets 580,608/K tasks; keep tasks/core >= 40 (K <= 604) or the tail wastes cores.
+K="${SHARDS:-80}"
 if [ "$K" -le 1 ]; then
   RUN_ID=$(sbatch --parsable src/mldex/hpc/run.sbatch)
   echo "[submit] PHASE 2 campaign job (barnard): $RUN_ID (self-chains until COMPLETE)"

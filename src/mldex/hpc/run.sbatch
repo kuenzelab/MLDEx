@@ -130,6 +130,7 @@ echo "========================================================================"
 echo "[run] START $(date) host=$(hostname) job=$SLURM_JOB_ID shard=${SI}/${SK}"
 echo "[run] cpus=${SLURM_CPUS_PER_TASK:-?} nproc=${_CORES} workers=${MLDEX_NJOBS}"
 echo "[run] batch=${MLDEX_BATCH_SIZE} order=${MLDEX_ORDER} shard_by=${MLDEX_SHARD_BY}"
+echo "[run] grid=${MLDEX_GRID:-config/campaign_mldeprism16.json}"
 echo "[run] wall=${WALL_S}s budget=${MLDEX_TIME_BUDGET_S}s csv=$SHARD_CSV"
 echo "========================================================================"
 
@@ -150,7 +151,7 @@ python -m mldex.hpc.campaign \
     --n-jobs "${MLDEX_NJOBS}" \
     --out "$OUT" \
     --chunk-size "${MLDEX_CHUNK}" \
-    ${MLDEX_GRID:+--grid "$MLDEX_GRID"} &
+    --grid "${MLDEX_GRID:-$SLURM_SUBMIT_DIR/config/campaign_mldeprism16.json}" &
 PYPID=$!
 wait "$PYPID"; CODE=$?
 kill "$HB_PID" 2>/dev/null

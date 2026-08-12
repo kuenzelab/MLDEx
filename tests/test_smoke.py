@@ -277,3 +277,36 @@ def test_longest_processing_time_ordering():
         assert [s["model"] for s in order_longest_first(sc)] == [s["model"] for s in sc]
     finally:
         os.environ.pop("MLDEX_ORDER", None)
+
+
+def test_campaign_grid_matches_config_and_prereg():
+    """The launch grid must be the 16-library study, and must obey the seeding rule."""
+    import json
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    p = root / "config" / "campaign_mldeprism16.json"
+    if not p.exists():
+        pytest.skip("grid not generated; run tools/build_campaign_grid.py")
+    g = json.loads(p.read_text())
+    libs = yaml.safe_load((root / "config" / "libraries.yaml").read_text())
+    assert g["datasets"] == [e["name"] for e in libs["libraries"]]
+    assert len(g["datasets"]) == 16
+    assert len(g["embeddings"]) == 28 and len(g["models"]) == 9
+    # pre-registration 3.2: no prefilter, uniform seeding, on every library
+    assert g["delta_excl"] == [999.0], "a stability prefilter is pre-registered as OFF"
+    assert g["start"] == ["uniform"], "seeding must be uniform on every library"
+    n = 1
+    for k in ("datasets", "embeddings", "models", "n_start", "n_gain",
+              "acquisitions", "seeds", "delta_excl", "start", "hpo_every"):
+        n *= len(g[k])
+    assert n == g["_n_scenarios"] == 580608, n
+
+
+def test_sbatch_carries_the_measured_settings():
+    """The settings that were paid for must survive edits to run.sbatch."""
+    root = Path(__file__).resolve().parents[1]
+    s = (root / "src" / "mldex" / "hpc" / "run.sbatch").read_text()
+    for needle in ("MLDEX_BATCH_SIZE:-1", "MLDEX_ORDER:-lpt", "MLDEX_SHARD_BY:-matrix",
+                   "MLDEX_MATRIX_CACHE_MAX:-3", "OMP_NUM_THREADS:-1",
+                   "cpus-per-task=24", "campaign_mldeprism16.json"):
+        assert needle in s, f"run.sbatch lost: {needle}"
