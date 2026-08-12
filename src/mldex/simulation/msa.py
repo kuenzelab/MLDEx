@@ -17,11 +17,13 @@ import time
 
 import pandas as pd
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATA_DIR = os.path.join(REPO_ROOT, "Data", "Protein_Gym_Datasets")
-MSA_DIR = os.environ.get(
-    "FASTBENCH_MSA_DIR",
-    os.path.join(os.path.dirname(__file__), "structures", "msa"))
+# Reuse the loader's DATA_DIR rather than recomputing one. This module had its own,
+# rooted at the PACKAGE (src/mldex/Data/Protein_Gym_Datasets), which exists nowhere -- so
+# every encoder needing the wild-type sequence (prosst, venus_rem, and every site:/delta:
+# variant) failed with FileNotFoundError and was recorded as a skip on the cluster.
+from .data import DATA_DIR  # noqa: E402
+# Same story as DATA_DIR: this pointed inside the package. Defer to the one resolver.
+from .structures import MSA_DIR  # noqa: E402,F401
 COLABFOLD_HOST = "https://api.colabfold.com"
 
 
