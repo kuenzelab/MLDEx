@@ -42,7 +42,14 @@ cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
 mkdir -p results/hpc_logs
 
 export PYTHONNOUSERSITE=1
-[ -n "${MLDEX_CONDA_ENV:-}" ] && export PATH="$MLDEX_CONDA_ENV/bin:$PATH"
+# Prefer an env living INSIDE the repo (envs/mldex) so the job needs no module load and no
+# `conda activate`; fall back to MLDEX_CONDA_ENV, then to whatever python is on PATH.
+: "${MLDEX_CONDA_ENV:=$SLURM_SUBMIT_DIR/envs/mldex}"
+if [ -x "$MLDEX_CONDA_ENV/bin/python" ]; then
+  export PATH="$MLDEX_CONDA_ENV/bin:$PATH"
+else
+  echo "[run] WARNING: no env at $MLDEX_CONDA_ENV -- using $(command -v python)" >&2
+fi
 export PYTHONPATH="${SLURM_SUBMIT_DIR:-$(pwd)}/src:${PYTHONPATH:-}"
 export HF_HOME="${HF_HOME:-$SLURM_SUBMIT_DIR/.hf_cache}"
 export TORCH_HOME="${TORCH_HOME:-$SLURM_SUBMIT_DIR/.torch_cache}"
