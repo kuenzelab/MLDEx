@@ -44,8 +44,8 @@ def _has_fair_esm():
 
 
 def environment():
-    from ..structures import PDB_DIR, MSA_DIR
-    from ..proteinmpnn_features import _repo_dir
+    from ..simulation.structures import PDB_DIR, MSA_DIR
+    from ..simulation.proteinmpnn_features import _repo_dir
     return {
         "torch": _has_module("torch"),
         "fair_esm": _has_fair_esm(),
@@ -54,6 +54,7 @@ def environment():
         "transformers": _has_module("transformers"),
         "ankh": _has_module("ankh"),
         "foldseek": shutil.which("foldseek") is not None,
+        "faspr": bool(_faspr()),
         "proteinmpnn_repo": os.path.isdir(_repo_dir()),
         "prosst_repo": os.path.isdir(os.environ.get("FASTBENCH_PROSST_DIR") or os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "tools", "ProSST")),
@@ -86,18 +87,51 @@ _REQ = {
     "saprot_650m": "saprot", "saprot_35m": "saprot",
     "proteinmpnn_probs": "proteinmpnn",
     "esm_if1": "esm_if", "prosst": "prosst", "venus_rem": "venus",
+    "slae": "slae",
     "msa_transformer": "msa", "tranception": "msa",
     "protssn": "not_impl", "s3f": "not_impl", "gemme": "not_impl", "esm3_open": "not_impl",
     "esmfold": "na",
 }
 
 
+def _faspr():
+    """Path to the FASPR binary, or None. Accepts MLDEX_ and legacy FASTBENCH_ spellings."""
+    import shutil as _sh
+    for v in ("MLDEX_FASPR", "FASTBENCH_FASPR"):
+        p = os.environ.get(v)
+        if p and os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+        if p and os.path.isdir(p):
+            cand = os.path.join(p, "FASPR")
+            if os.path.isfile(cand) and os.access(cand, os.X_OK):
+                return cand
+    return _sh.which("FASPR")
+
+
+def _cached(emb, datasets) -> bool:
+    """True when every library already has this representation on disk.
+
+    A cached matrix needs no encoder. ESM-C is the case that matters: its SDK cannot share
+    an environment with fair-esm, so it is encoded from envs/esmc and the sweep then reads
+    the .npy like any other cache without importing `esm`. Reporting it as unrunnable
+    because the SDK is absent from the SWEEP environment would be wrong, and would push
+    someone into merging two environments that genuinely conflict.
+    """
+    from ..simulation.data import CACHE_DIR
+    return bool(datasets) and all(
+        os.path.exists(os.path.join(CACHE_DIR, f"{d}__{emb.replace(':', '_')}.X.npy"))
+        for d in datasets)
+
+
 def _runnable(emb, env, datasets):
+    if _cached(emb, datasets):
+        return True, "cached"
     key = _REQ.get(_base(emb), "unknown")
     def pdbs():
         return all(os.path.exists(os.path.join(env["pdb_dir"], f"{d}.pdb")) for d in datasets)
     def msas():
-        return all(os.path.exists(os.path.join(env["msa_dir"], f"{d}.a3m")) for d in datasets)
+        from ..simulation.structures import msa_path
+        return all(os.path.exists(msa_path(d)) for d in datasets)
     checks = {
         "cheap": (True, "descriptor (cpu)"),
         "fair_esm": (env["fair_esm"], "needs fair-esm"),
@@ -117,6 +151,11 @@ def _runnable(emb, env, datasets):
                    "needs tools/ProSST + transformers + PDBs"),
         "venus": (env["prosst_repo"] and env["transformers"] and pdbs() and msas(),
                   "needs tools/ProSST + PDBs + MSAs"),
+        # SLAE builds mutant side chains with FASPR on the WT backbone, so it needs the
+        # binary and a PDB per library -- and nothing else. It was reported as "unknown
+        # requirement" purely because it had no entry here, which reads as an environment
+        # failure when it is a gap in this checker.
+        "slae": (env["faspr"] and pdbs(), "needs FASPR binary (MLDEX_FASPR) + PDBs"),
         "msa": (msas(), "needs MSAs"),
         "not_impl": (False, "encoder not implemented yet (registered stub)"),
         "na": (False, "not a per-variant embedding"),
@@ -164,3 +203,36 @@ def report(grid, datasets=None):
           f"({total - live} will be skipped as error rows)")
     return {"runnable_embeddings": run_emb, "runnable_models": run_mod,
             "live_scenarios": live, "total_scenarios": total}
+
+
+def main(argv=None) -> int:
+    """Run the report standalone: `python -m mldex.hpc.preflight [--grid ...]`.
+
+    Without this the module imports and exits silently, which is the worst possible
+    behaviour for a preflight -- an operator reads no output as "nothing wrong" and spends
+    an allocation. It exits non-zero when anything in the grid cannot run, so it also works
+    as a gate in a submit script.
+    """
+    import argparse
+    from pathlib import Path
+    from .campaign import load_grid
+
+    ap = argparse.ArgumentParser(description="report what will run in THIS environment")
+    default_grid = Path(__file__).resolve().parents[3] / "config" / "campaign_mldeprism16.json"
+    ap.add_argument("--grid", default=str(default_grid) if default_grid.exists() else None)
+    args = ap.parse_args(argv)
+
+    grid = load_grid(args.grid)
+    res = report(grid)
+    missing = (len(grid["embeddings"]) - len(res["runnable_embeddings"])
+               + len(grid["models"]) - len(res["runnable_models"]))
+    if missing:
+        print(f"\nPREFLIGHT FAILED: {missing} factor level(s) cannot run here.")
+        return 1
+    print("\nPREFLIGHT OK: every representation and regressor in the grid is runnable.")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())

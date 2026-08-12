@@ -1,73 +1,101 @@
-# The single locked environment for the whole MLDEx expansion.
-# conda env create -f environment.yml  ->  env "mldex"
+# The primary MLDEx environment: campaign sweep + every representation except ESM-C.
+# conda env create -f environment.yml -p ./envs/mldex   ->  26 of 28 representations
 #
 # Author: Raj
 # License: MIT
 #
-# ONE environment for every run of the expansion. The published corpus did not have this:
-# its declared environment named python 3.11.9 / scikit-learn 1.5.1 while the GB1 arm
-# actually ran on python 3.9.21 / scikit-learn 1.6.1, and the difference had to be measured
-# after the fact rather than prevented. Every library that supplies a regressor is pinned
-# exactly, because those are the versions a success rate depends on.
+# ---------------------------------------------------------------------------------------
+# THESE VERSIONS ARE THE ONES THAT DEMONSTRABLY LOAD ALL 26 REPRESENTATIONS ON CAPELLA.
+# They were read out of a working environment, not chosen. Do not "modernise" a pin without
+# re-running `python -m mldex.hpc.preflight` and getting PREFLIGHT OK.
+# ---------------------------------------------------------------------------------------
 #
-# The declared file was also incomplete -- statsmodels and sentencepiece are imported by the
-# analysis pipeline and were absent from it. Both are pinned below.
+# WHY ESM-C IS NOT HERE. fair-esm and EvolutionaryScale's SDK BOTH install a top-level
+# module named `esm`; they cannot coexist in one environment. ESM-C therefore lives in
+# environment-esmc.yml and is used only to ENCODE. Once its embeddings are cached to disk
+# the sweep reads them like any other cache and never imports the SDK, so a single sweep
+# environment still covers all 28 levels of the design.
+#
+# torch and torch_scatter are a matched pair: torch-scatter 2.1.2+pt25cu121 is compiled
+# against torch 2.5.1+cu121 and dies with `undefined symbol` against any other build. This
+# is what silently disables esm_if1.
+#
+# transformers is pinned BELOW 4.57. From 4.57 a CVE guard (check_torch_load_is_safe)
+# refuses torch.load of `.bin` checkpoints while torch < 2.6, which breaks every .bin-only
+# model -- prost_t5, prot_t5, saprot, ankh -- and the workaround is either converting
+# caches to safetensors or monkeypatching the guard. Pinning below it avoids both.
+#
+# NOTE ON COMPARABILITY: these are NOT the versions of the published corpus (scikit-learn
+# 1.5.1, numpy 1.26.4, xgboost 2.1.1). xgboost in particular crosses a major version. The
+# expansion is already not run-for-run comparable with that corpus (different seeding, no
+# prefilter -- preregistration.md 3.2), so this changes nothing that was comparable; it is
+# recorded here so nobody has to discover it from a diff.
+
 name: mldex
 
 channels:
   - conda-forge
-  - pytorch
-  - nvidia
-  - pyg
+  - bioconda          # foldseek, needed by SaProt
   - defaults
 
 dependencies:
-  - python=3.11.9
+  - python=3.11
 
-  # --- regressor-supplying libraries: a change here changes reported success rates -------
-  - numpy=1.26.4
-  - scipy=1.13.1
-  - xgboost=2.1.1
-  - lightgbm=4.5.0
+  # --- regressor-supplying libraries: a change here changes reported success rates ------
+  - numpy=2.4.6
+  - scipy=1.17.1
+  - scikit-learn=1.9.0
+  - xgboost=3.0.2
+  - lightgbm=4.6.0
+  - statsmodels=0.14.2          # GEE fits in the analysis pipeline; absent from the env
+                                # this spec was read from, and the analysis fails without it
 
-  # --- data and orchestration ------------------------------------------------------------
-  - pandas=2.2.2
-  - pyarrow=16.1.0
-  - joblib=1.4.2
-  - tqdm=4.66.4
-  - pyyaml=6.0.1
+  # --- data, orchestration, config -------------------------------------------------------
+  - pandas=3.0.3
+  - pyarrow=25.0.0
+  - joblib=1.5.3
+  - optuna=4.9.0
+  - pyyaml=6.0.3
+  - tqdm
 
   # --- figures ---------------------------------------------------------------------------
-  - matplotlib=3.8.4
-  - seaborn=0.13.2
-  - plotly=5.22.0
+  - matplotlib=3.11.0
+  - seaborn
 
-  - pip=24.0
+  # --- structure tooling -----------------------------------------------------------------
+  - foldseek=10.941cd33         # SaProt's 3Di alphabet; without it saprot_650m is skipped
+
+  - pip
   - pip:
-      # regressors and tuning
-      - scikit-learn==1.5.1
-      - statsmodels==0.14.2
-      - optuna==3.6.1
+      # torch and torch_scatter MUST match; see the note above.
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+      - torch==2.5.1+cu121
+      - torchvision==0.20.1
+      - --find-links https://data.pyg.org/whl/torch-2.5.1+cu121.html
+      - torch-scatter==2.1.2
+      - torch-geometric==2.8.0
 
       # representations
-      - torch==2.3.1
-      - torchvision==0.18.1
-      - transformers==4.44.2
-      - sentencepiece==0.2.0
-      - fair-esm==2.0.0
-      - torch-geometric==2.5.3
-      - einops==0.8.0
-      - biopython==1.84
+      - transformers==4.56.2    # < 4.57: see the CVE-guard note above
+      - tokenizers==0.22.2
+      - sentencepiece==0.1.99
+      - safetensors==0.8.0
+      - huggingface-hub==0.36.2
+      - fair-esm==2.0.0         # ESM-2 and ESM-IF; conflicts with the ESM-C SDK
+      - ankh==1.10.0
+      - einops==0.8.2
+      - biopython==1.87
 
       # tooling
-      - kaleido==0.2.1
-      - pytest==8.2.2
+      - pytest==9.1.1
       - pyflakes==3.2.0
+      - kaleido==0.2.1
 
-# GPU builds are not expressible in a portable environment file. On a CUDA node, after
-# creating the environment:
-#     pip install torch==2.3.1+cu121 --index-url https://download.pytorch.org/whl/cu121
-#
-# PyRosetta is NOT a dependency of the expansion. The published corpus used it offline to
-# compute the ddG column for the stability prefilter; the expansion applies no prefilter
-# (preregistration.md 3.2), so the licence-gated install is no longer needed.
+# External assets that are NOT pip/conda installable and must be present for the four
+# structure/MSA representations. Paths are set in src/mldex/hpc/run.sbatch:
+#   ProSST repo      MLDEX_PROSST_DIR        (prosst, venus_rem)
+#   ProteinMPNN repo MLDEX_PROTEINMPNN_DIR   (proteinmpnn_probs)
+#   FASPR binary     MLDEX_FASPR             (slae, site:slae, delta:slae)
+#   AF2 structures   MLDEX_PDB_DIR           (all structure encoders)
+#   ProteinGym MSAs  MLDEX_MSA_DIR           (venus_rem)
+# `python -m mldex.hpc.preflight` reports any that are missing and exits non-zero.

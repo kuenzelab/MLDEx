@@ -1,0 +1,62 @@
+# Auxiliary environment for ESM-C. ENCODING ONLY -- never used for the sweep.
+# conda env create -f environment-esmc.yml -p ./envs/esmc
+#
+# Author: Raj
+# License: MIT
+#
+# WHY THIS EXISTS AS A SECOND ENVIRONMENT. fair-esm (ESM-2, ESM-IF) and EvolutionaryScale's
+# SDK (ESM-C) both install a top-level module named `esm`. Installing both leaves whichever
+# landed last, and the other's models fail with import errors that look like missing
+# weights. They cannot share an environment, and no pin fixes that.
+#
+# The split costs nothing at sweep time. Encoding writes `<LIB>__esmc_600m.X.npy` into the
+# shared cache; the sweep then loads that file like any other cached matrix and never
+# imports `esm`. So the campaign still covers all 28 representation levels with one sweep
+# environment -- ESM-C simply has to be encoded first, from here.
+#
+# Order of operations:
+#   1. conda env create -f environment-esmc.yml -p ./envs/esmc
+#   2. ./envs/esmc/bin/python -m mldex.hpc.encode_esmc     (Capella, one GPU)
+#   3. the sweep runs in envs/mldex and finds the caches
+#
+# torch here is cu124 rather than the primary env's cu121. That is deliberate and harmless:
+# the two environments never run in the same process, and this is the pair that was
+# verified to load ESM-C on an H100.
+
+name: mldex-esmc
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.11
+
+  # numpy is held at 1.x here. The ESM-C SDK stack was verified against it; the primary
+  # environment is on numpy 2.x. The cached .npy files are version-independent, so the two
+  # never have to agree.
+  - numpy=1.26.4
+  - scipy=1.17.1
+  - pandas=3.0.5
+  - scikit-learn=1.9.0
+  - pyyaml=6.0.3
+  - joblib=1.5.3
+  - tqdm
+
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch==2.5.1+cu124
+      - torchvision==0.20.1
+      - esm==3.2.1.post1        # EvolutionaryScale SDK: ESM-C. Conflicts with fair-esm.
+      - transformers==4.48.1
+      - tokenizers==0.21.4
+      - safetensors==0.8.0
+      - huggingface-hub==0.36.2
+      - einops==0.8.2
+      - biopython==1.87
+
+# Weights must be prefetched on a LOGIN node: compute nodes have no outbound network and
+# every from_pretrained otherwise hangs on a huggingface.co timeout.
+#   bash src/mldex/hpc/prefetch_weights.sh
+#   export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1

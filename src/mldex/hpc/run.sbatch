@@ -56,7 +56,20 @@ export TORCH_HOME="${TORCH_HOME:-$SLURM_SUBMIT_DIR/.torch_cache}"
 export HF_HUB_OFFLINE=1              # compute nodes have no outbound network
 export TRANSFORMERS_OFFLINE=1
 export MLDEX_DATA_DIR="${MLDEX_DATA_DIR:-$SLURM_SUBMIT_DIR/data/libraries}"
+# --- external assets the four structure/MSA representations need ----------------------
+# Not pip-installable, so they are located by path. preflight reports any that are missing.
+# The FASTBENCH_* spellings are what the feature modules read; both are exported so either
+# works and an operator following the old runbook is not silently ignored.
 export MLDEX_PDB_DIR="${MLDEX_PDB_DIR:-$SLURM_SUBMIT_DIR/data/structures}"
+export MLDEX_MSA_DIR="${MLDEX_MSA_DIR:-$SLURM_SUBMIT_DIR/data/msa}"
+export MLDEX_PROSST_DIR="${MLDEX_PROSST_DIR:-$SLURM_SUBMIT_DIR/tools/ProSST}"
+export MLDEX_PROTEINMPNN_DIR="${MLDEX_PROTEINMPNN_DIR:-$SLURM_SUBMIT_DIR/tools/ProteinMPNN}"
+export MLDEX_FASPR="${MLDEX_FASPR:-$SLURM_SUBMIT_DIR/tools/FASPR/FASPR}"
+export FASTBENCH_PDB_DIR="$MLDEX_PDB_DIR"
+export FASTBENCH_MSA_DIR="$MLDEX_MSA_DIR"
+export FASTBENCH_PROSST_DIR="$MLDEX_PROSST_DIR"
+export FASTBENCH_PROTEINMPNN_DIR="$MLDEX_PROTEINMPNN_DIR"
+export FASTBENCH_FASPR="$MLDEX_FASPR"
 
 # --- OOM guard: bound each worker's LRU matrix cache -------------------------
 # Scenarios run grouped by matrix, so a small cache still hits ~100%. This, not the mem
