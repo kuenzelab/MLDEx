@@ -62,9 +62,9 @@ export MLDEX_DATA_DIR="${MLDEX_DATA_DIR:-$SLURM_SUBMIT_DIR/data/libraries}"
 # works and an operator following the old runbook is not silently ignored.
 export MLDEX_PDB_DIR="${MLDEX_PDB_DIR:-$SLURM_SUBMIT_DIR/data/structures}"
 export MLDEX_MSA_DIR="${MLDEX_MSA_DIR:-$SLURM_SUBMIT_DIR/data/msa}"
-export MLDEX_PROSST_DIR="${MLDEX_PROSST_DIR:-$SLURM_SUBMIT_DIR/tools/ProSST}"
-export MLDEX_PROTEINMPNN_DIR="${MLDEX_PROTEINMPNN_DIR:-$SLURM_SUBMIT_DIR/tools/ProteinMPNN}"
-export MLDEX_FASPR="${MLDEX_FASPR:-$SLURM_SUBMIT_DIR/tools/FASPR/FASPR}"
+export MLDEX_PROSST_DIR="${MLDEX_PROSST_DIR:-$SLURM_SUBMIT_DIR/external/ProSST}"
+export MLDEX_PROTEINMPNN_DIR="${MLDEX_PROTEINMPNN_DIR:-$SLURM_SUBMIT_DIR/external/ProteinMPNN}"
+export MLDEX_FASPR="${MLDEX_FASPR:-$SLURM_SUBMIT_DIR/external/FASPR/FASPR}"
 export FASTBENCH_PDB_DIR="$MLDEX_PDB_DIR"
 export FASTBENCH_MSA_DIR="$MLDEX_MSA_DIR"
 export FASTBENCH_PROSST_DIR="$MLDEX_PROSST_DIR"
@@ -145,6 +145,25 @@ WALL_S="$(scontrol show job "$SLURM_JOB_ID" 2>/dev/null \
           | awk -F'[-:]' '{n=NF;s=$n;if(n>=2)s+=60*$(n-1);if(n>=3)s+=3600*$(n-2);if(n>=4)s+=86400*$(n-3);print s}')"
 WALL_S="${WALL_S:-86400}"
 export MLDEX_TIME_BUDGET_S=$(( WALL_S - GRACE_S ))
+
+# --- ENV GATE: fail in the first second, not after days of error rows -----------------
+# A job that starts in an environment missing ankh or torch_scatter does not crash: it
+# writes error rows for those representations and completes "successfully" with a tenth of
+# the design missing. That is far worse than not starting. There WAS a weak envs/mldex on
+# the workspace that this default would have picked.
+python - <<'GATE' || { echo "[run] ABORTING: environment is not campaign-capable" >&2; exit 3; }
+import importlib, sys
+required = ["numpy", "pandas", "sklearn", "xgboost", "lightgbm", "joblib", "optuna", "yaml"]
+representational = ["torch", "transformers", "esm", "ankh", "torch_scatter"]
+missing = [m for m in required if not importlib.util.find_spec(m)]
+if missing:
+    print("[gate] FATAL, campaign cannot run:", ", ".join(missing)); sys.exit(1)
+absent = [m for m in representational if not importlib.util.find_spec(m)]
+if absent:
+    print("[gate] FATAL, representations would silently become error rows:",
+          ", ".join(absent)); sys.exit(1)
+print("[gate] environment is campaign-capable")
+GATE
 
 echo "========================================================================"
 echo "[run] START $(date) host=$(hostname) job=$SLURM_JOB_ID shard=${SI}/${SK}"

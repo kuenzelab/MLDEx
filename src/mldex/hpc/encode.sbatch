@@ -13,7 +13,9 @@
 # encode_cached skips any cache already on disk, so every rerun only does what is
 # left — legitimately-unprovisioned embeddings are '[skip]', never a retry loop.
 #SBATCH --job-name=mldex_encode
-#SBATCH --account=p_sdslnmrdata
+#SBATCH --account=p_proteome         # p_sdslnmrdata fairshare fell to 0.015 and jobs stopped
+                                     # scheduling. run.sbatch was switched; this was not, so
+                                     # the encode would have queued forever.
 ##SBATCH --mail-user=rasi995g@mailbox.tu-dresden.de   # TODO: your address, then uncomment
 ##SBATCH --mail-type=END,FAIL
 #SBATCH --partition=capella          # H100 GPU cluster
@@ -35,7 +37,9 @@ mkdir -p results/hpc_logs cache
 
 # --- environment ---
 export PYTHONNOUSERSITE=1
-if [ -n "${MLDEX_CONDA_ENV:-}" ]; then
+: "${MLDEX_CONDA_ENV:=$SLURM_SUBMIT_DIR/envs/mldex}"
+export PYTHONPATH="${SLURM_SUBMIT_DIR}/src:${PYTHONPATH:-}"
+if [ -x "$MLDEX_CONDA_ENV/bin/python" ]; then
   export PATH="$MLDEX_CONDA_ENV/bin:$PATH"
 fi
 export HF_HOME="${HF_HOME:-$SLURM_SUBMIT_DIR/.hf_cache}"
@@ -49,8 +53,21 @@ export TRANSFORMERS_OFFLINE=1
 # `python -m mldex.structures.organize` into data/structures/{pdb,msa}.
 # (Must match mldex.structures defaults; the old paths pointed nowhere ->
 # proteinmpnn_probs/prosst/saprot/esm_if1/venus_rem silently [skip].)
-export MLDEX_PDB_DIR="${MLDEX_PDB_DIR:-$SLURM_SUBMIT_DIR/data/structures/pdb}"
-export MLDEX_MSA_DIR="${MLDEX_MSA_DIR:-$SLURM_SUBMIT_DIR/data/structures/msa}"
+# Structures are staged FLAT as data/structures/<LIB>.pdb and MSAs as data/msa/<LIB>.a2m;
+# the inherited defaults pointed at data/structures/{pdb,msa}, which do not exist here.
+export MLDEX_PDB_DIR="${MLDEX_PDB_DIR:-$SLURM_SUBMIT_DIR/data/structures}"
+export MLDEX_MSA_DIR="${MLDEX_MSA_DIR:-$SLURM_SUBMIT_DIR/data/msa}"
+export MLDEX_CACHE_DIR="${MLDEX_CACHE_DIR:-$SLURM_SUBMIT_DIR/cache}"
+export MLDEX_DATA_DIR="${MLDEX_DATA_DIR:-$SLURM_SUBMIT_DIR/data/libraries}"
+export MLDEX_PROSST_DIR="${MLDEX_PROSST_DIR:-$SLURM_SUBMIT_DIR/external/ProSST}"
+export MLDEX_PROTEINMPNN_DIR="${MLDEX_PROTEINMPNN_DIR:-$SLURM_SUBMIT_DIR/external/ProteinMPNN}"
+export MLDEX_FASPR="${MLDEX_FASPR:-$SLURM_SUBMIT_DIR/external/FASPR/FASPR}"
+export FASTBENCH_PDB_DIR="$MLDEX_PDB_DIR"
+export FASTBENCH_MSA_DIR="$MLDEX_MSA_DIR"
+export FASTBENCH_CACHE_DIR="$MLDEX_CACHE_DIR"
+export FASTBENCH_PROSST_DIR="$MLDEX_PROSST_DIR"
+export FASTBENCH_PROTEINMPNN_DIR="$MLDEX_PROTEINMPNN_DIR"
+export FASTBENCH_FASPR="$MLDEX_FASPR"
 
 ENC_SCRIPT="${MLDEX_ENCODE_SCRIPT:-$SLURM_SUBMIT_DIR/src/mldex/hpc/encode.sbatch}"
 # shard count auto-derives from --array size; pinned on any resubmit so a single-task
@@ -84,7 +101,7 @@ echo "========================================================================"
 { echo "shard=$SHARD_SPEC"; echo "status=RUNNING"; echo "updated=$(date '+%F %T')"; echo "job=$SLURM_JOB_ID"; } > "$STATUS_FILE"
 
 python -m mldex.hpc.campaign --encode-only --shard "$SHARD_SPEC" \
-    ${MLDEX_GRID:+--grid "$MLDEX_GRID"} &
+    --grid "${MLDEX_GRID:-$SLURM_SUBMIT_DIR/config/campaign_mldeprism16.json}" &
 PYPID=$!
 wait "$PYPID"
 CODE=$?

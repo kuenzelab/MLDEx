@@ -79,6 +79,11 @@ dependencies:
       - transformers==4.56.2    # < 4.57: see the CVE-guard note above
       - tokenizers==0.22.2
       - sentencepiece==0.1.99
+      # protobuf 3.20.3 EXACTLY. The T5 tokenizers (prot_t5, prost_t5) need protobuf to read
+      # their sentencepiece model, and 4.x refuses the pre-3.19 generated descriptors with
+      # "Descriptors cannot be created directly". Absent entirely, the load fails with a
+      # bare ModuleNotFoundError for `google`.
+      - protobuf==3.20.3
       - safetensors==0.8.0
       - huggingface-hub==0.36.2
       - fair-esm==2.0.0         # ESM-2 and ESM-IF; conflicts with the ESM-C SDK
