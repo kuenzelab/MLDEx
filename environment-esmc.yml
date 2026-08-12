@@ -1,5 +1,9 @@
 # Auxiliary environment for ESM-C. ENCODING ONLY -- never used for the sweep.
-# conda env create -f environment-esmc.yml -p ./envs/esmc
+#
+# THIS ENV ALREADY EXISTS at $WS/envs/esmc and is verified to drive the mldex code
+# (all 16 libraries load, ESMC SDK imports, torch 2.5.1+cu124). USE IT -- this file
+# documents it and rebuilds it only if it is ever lost:
+#   conda env create -f environment-esmc.yml -p ./envs/esmc
 #
 # Author: Raj
 # License: MIT

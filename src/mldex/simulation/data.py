@@ -21,13 +21,45 @@ from .embeddings import EMBEDDINGS, make_concat
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 DATA_DIR = os.environ.get("MLDEX_DATA_DIR", os.path.join(REPO_ROOT, "data", "libraries"))
-CACHE_DIR = os.environ.get("FASTBENCH_CACHE_DIR") or os.path.join(os.path.dirname(__file__), "cache")
+# Cache OUTSIDE the package. It holds one dense matrix per (library, representation) --
+# hundreds of GB for this grid -- and the default put it inside src/, where it would be
+# picked up by an editable install, an rsync of the source tree, and any packaging step.
+CACHE_DIR = (os.environ.get("MLDEX_CACHE_DIR")
+             or os.environ.get("FASTBENCH_CACHE_DIR")
+             or os.path.join(REPO_ROOT, "cache"))
+
+
+SCORE_COLS = ("Norm_Score_1", "DMS_score", "DMS_Score")
+
+
+def _normalised_score(df: pd.DataFrame) -> pd.Series:
+    """Fitness on [0, 1], from whichever score column the table carries.
+
+    ProteinGym's released tables have `DMS_score` and nothing else. `Norm_Score_1` was added
+    by the predecessor project, so requiring it -- as this function used to -- fails on every
+    library staged straight from the release, which is all sixteen of them.
+
+    When it is absent the score is min-max normalised WITHIN the library, which is what the
+    published study documents fitness to be. Two consequences worth stating: the maximum
+    becomes exactly 1.0, so a fraction-of-maximum endpoint is a fixed cut at 0.95; and the
+    transform is monotone, so the percentile endpoint (the primary one) and every rank
+    statistic are unaffected by it.
+    """
+    for c in SCORE_COLS:
+        if c in df.columns:
+            s = pd.to_numeric(df[c], errors="coerce")
+            if c == "Norm_Score_1":
+                return s
+            lo, hi = s.min(), s.max()
+            return (s - lo) / (hi - lo) if hi > lo else s * 0.0
+    raise KeyError(f"no score column; expected one of {SCORE_COLS}, got {list(df.columns)}")
 
 
 def load_dataset(name):
     """Load a ProteinGym substitution library; keep rectangular (single length)."""
     df = pd.read_csv(os.path.join(DATA_DIR, f"{name}.csv"))
     seq_col = "mutated_sequence" if "mutated_sequence" in df.columns else df.columns[1]
+    df = df.assign(Norm_Score_1=_normalised_score(df))
     keep = ["mutant", seq_col, "Norm_Score_1"]
     if "ΔΔG" in df.columns:
         keep.append("ΔΔG")

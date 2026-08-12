@@ -310,3 +310,28 @@ def test_sbatch_carries_the_measured_settings():
                    "MLDEX_MATRIX_CACHE_MAX:-3", "OMP_NUM_THREADS:-1",
                    "cpus-per-task=24", "campaign_mldeprism16.json"):
         assert needle in s, f"run.sbatch lost: {needle}"
+
+
+def test_load_dataset_accepts_release_tables(tmp_path):
+    """ProteinGym tables carry DMS_score only; requiring Norm_Score_1 broke all 16."""
+    import importlib
+    from mldex.simulation import data as D
+    d = tmp_path / "libraries"; d.mkdir()
+    pd.DataFrame({"mutant": ["A1V", "A2V", "A3V"],
+                  "mutated_sequence": ["MKV", "MKA", "MKG"],
+                  "DMS_score": [-2.0, 0.0, 3.0]}).to_csv(d / "REL.csv", index=False)
+    old = D.DATA_DIR
+    try:
+        D.DATA_DIR = str(d)
+        df = D.load_dataset("REL")
+        assert "Norm_Score_1" in df.columns
+        assert abs(df["Norm_Score_1"].min()) < 1e-9
+        assert abs(df["Norm_Score_1"].max() - 1.0) < 1e-9
+    finally:
+        D.DATA_DIR = old
+
+
+def test_cache_dir_is_outside_the_package():
+    from mldex.simulation.data import CACHE_DIR
+    assert "src/mldex" not in CACHE_DIR.replace("\\", "/"), \
+        "the embedding cache must not live inside the package"
