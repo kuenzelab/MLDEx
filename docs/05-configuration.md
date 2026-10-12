@@ -90,6 +90,7 @@ before you commit to it. Read [06 — Running campaigns](06-running-campaigns.md
 | variable | meaning |
 |---|---|
 | `MLDEX_DATA_DIR` | library CSVs (default `data/libraries`) |
+| `MLDEX_DATA_ROOT` | the directory above it, used only by `scripts/01_get_data.sh` |
 | `MLDEX_PDB_DIR` | structures (default `data/structures`) |
 | `MLDEX_CACHE_DIR` | feature cache (default `cache/`) |
 | `MLDEX_FIG_DIR` | figure output root; otherwise next to the manuscript, or `figures/` |
