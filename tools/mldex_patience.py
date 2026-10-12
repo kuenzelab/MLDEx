@@ -35,7 +35,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from mldex_inject_numbers import Numbers  # noqa: E402
+from mldex_macros import Numbers  # noqa: E402
 
 RNG = np.random.default_rng(20261009)
 NBOOT = 2000
@@ -73,16 +73,16 @@ def load_patience(d):
 def append_block(tex_dir, marker, macros):
     """Replace this tool's block in numbers.tex, or add it if absent.
 
-    numbers.tex is written by mldex_inject_numbers.py and then extended by the tools that
-    compute quantities it does not. Appending blindly makes a second run of one of those tools
-    define every macro twice, which LaTeX rejects, so each block is delimited and rewritten in
-    place.
+    numbers.tex is written by the injector in tools/manuscript/ and then extended by the tools
+    that compute quantities it does not. Appending blindly makes a second run of one of those
+    tools define every macro twice, which LaTeX rejects, so each block is delimited and
+    rewritten in place.
     """
     path = os.path.join(tex_dir, "numbers.tex")
     begin, end = f"%% >>> {marker}\n", f"%% <<< {marker}\n"
     body = begin + "".join("\\newcommand{\\N%s}{%s}\n" % (k, macros[k])
                            for k in sorted(macros)) + end
-    # The file is normally written first by mldex_inject_numbers.py. Tolerating its
+    # The file is normally written first by the injector. Tolerating its
     # absence lets a single tool be re-run on its own without that prerequisite.
     text = open(path).read() if os.path.exists(path) else ""
     i, j = text.find(begin), text.find(end)

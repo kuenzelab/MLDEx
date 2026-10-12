@@ -14,7 +14,7 @@ ROOT    := $(CURDIR)
 export PYTHONPATH = $(ROOT)/src
 export MLDEX_DATA_DIR ?= $(ROOT)/data/libraries
 
-.PHONY: help install data demo campaign reduce tables figures numbers reproduce \
+.PHONY: help install data demo campaign reduce analysis reproduce \
         landscape archive test lint clean
 
 help:
@@ -23,26 +23,25 @@ help:
 	@echo "demo        eight campaigns on one library, end to end"
 	@echo "campaign    run a campaign grid (asks first; this is the expensive one)"
 	@echo "reduce      cycle logs -> one row per campaign"
-	@echo "tables      -> every derived table the paper reports"
-	@echo "figures     -> every figure, PDF and 600 dpi PNG"
-	@echo "numbers     -> the LaTeX macros the manuscript cites"
-	@echo "reproduce   reduce, tables, figures"
+	@echo "analysis    -> every analysis result in results/derived/final"
+	@echo "reproduce   reduce, then analysis"
 	@echo "landscape   landscape covariates and the decorrelating library subset"
 	@echo "archive     assemble the Zenodo deposit"
 	@echo "test        smoke tests; no cluster, no data"
 	@echo "lint        every script carries the canonical header"
+	@echo ""
+	@echo "Figures are not part of this chain and are not needed for any result."
+	@echo "They are a manuscript artefact: bash tools/figures/build_figures.sh"
 
 install:   ; bash scripts/00_install.sh
 data:      ; bash scripts/01_get_data.sh
 demo:      ; bash scripts/02_demo.sh
 campaign:  ; bash scripts/03_run_campaign.sh
 reduce:    ; bash scripts/04_reduce.sh
-tables:    ; bash scripts/05_tables.sh
-figures:   ; bash scripts/06_figures.sh
-numbers:   ; bash scripts/07_numbers.sh
-archive:   ; bash scripts/08_build_archive.sh
+analysis:  ; bash scripts/05_analysis.sh
+archive:   ; bash scripts/06_build_archive.sh
 
-reproduce: reduce tables figures
+reproduce: reduce analysis
 
 # The library selection gate: covariates for all 16 libraries, then the subset that
 # decorrelates them. Runs today on the pinned ProteinGym tables; needs no run log.

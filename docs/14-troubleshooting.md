@@ -66,11 +66,11 @@ what completed.
 
 **`ModuleNotFoundError: No module named 'mldex_estimators'`**
 `tools/mldex_final_tables.py` imports it from its own directory. Run it from the repository
-root, or use `scripts/05_tables.sh`.
+root, or use `scripts/05_analysis.sh`.
 
 **`FileNotFoundError: .../numbers.tex`**
 The macro file is written first by `mldex_inject_numbers.py` and then extended. Run
-`scripts/07_numbers.sh`, which runs the three in the right order.
+`tools/manuscript/build_numbers.sh`, which runs the three in the right order.
 
 **A macro you added to `numbers.tex` vanished.**
 It will, every time: the injector overwrites the file. Add the quantity to a generator.

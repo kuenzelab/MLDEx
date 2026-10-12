@@ -1,4 +1,4 @@
-# MLDEx - Package root: import mldex.simulation, .landscape, .analysis or .hpc
+# MLDEx - Package root: import mldex.simulation, mldex.landscape or mldex.hpc
 #
 # Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
 #          across protein fitness landscapes.

@@ -56,9 +56,8 @@ GPU. Fetch the log from Zenodo, unpack it into `results/analysis_input/`, then:
 make reproduce
 ```
 
-Verified: 86 of the 87 derived tables come back byte for byte (the 87th differs in the
-sixteenth significant digit of one confidence bound), and all 21 figures pixel for pixel
-within one environment. See [docs/11-reproducing-the-paper.md](docs/11-reproducing-the-paper.md).
+Verified: 90 of the 91 analysis results come back byte for byte; the 91st differs in the
+sixteenth significant digit of one confidence bound. See [docs/11-reproducing-the-paper.md](docs/11-reproducing-the-paper.md).
 
 To run a campaign of your own instead, start at
 [docs/06-running-campaigns.md](docs/06-running-campaigns.md) — and read the cost section
@@ -72,13 +71,16 @@ first: the published campaign took about 650,000 CPU-hours.
 | `make data` | download and prepare the libraries |
 | `make demo` | the eight-campaign demo |
 | `make reduce` | cycle logs → one row per campaign |
-| `make tables` | → every derived table |
-| `make figures` | → every figure, PDF and 600 dpi PNG |
-| `make reproduce` | reduce, tables, figures |
+| `make analysis` | → every analysis result in `results/derived/final` |
+| `make reproduce` | reduce, then analysis |
 | `make archive` | assemble the Zenodo deposit |
 | `make test` | smoke tests |
 
 Every target is a one-line wrapper around the matching script in `scripts/`.
+
+The chain is **running and analysis only** — nothing in it imports matplotlib and no result
+depends on a plot. The manuscript figures are a separate, optional artefact:
+`bash tools/figures/build_figures.sh`.
 
 ## What the benchmark found
 

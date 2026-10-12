@@ -71,7 +71,7 @@ PY
 ## Reproducing the results
 
 Every table and every figure is a deterministic function of the run log. This has been
-verified: re-running the pipeline returns 86 of the 87 derived tables byte for byte, and all
+verified: re-running the pipeline returns 90 of the 91 derived files byte for byte, and the
 21 figures pixel for pixel when rendered by the matplotlib pinned in `code/environment.yml`.
 
 ```bash
@@ -82,9 +82,12 @@ mkdir -p results/analysis_input && tar xzf ../run_log/raw/historical.tar.gz -C r
 tar xzf ../run_log/raw/leipzig.tar.gz  -C results/analysis_input
 tar xzf ../run_log/raw/patience.tar.gz -C results/analysis_input
 bash scripts/04_reduce.sh
-bash scripts/05_tables.sh
-bash scripts/06_figures.sh
+bash scripts/05_analysis.sh
 ```
+
+That is running and analysis only — no plotting, and nothing in it imports matplotlib. The
+figures in `figures/` are a manuscript artefact; rebuild them with
+`bash tools/figures/build_figures.sh` if you want them.
 
 `code/docs/` is the full documentation; `code/docs/11-reproducing-the-paper.md` covers the
 two routes, and what will not reproduce exactly and why.

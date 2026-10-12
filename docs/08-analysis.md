@@ -1,11 +1,15 @@
 # 08 — Analysis
 
-From a directory of cycle-level campaign logs to every table the paper reports. Two commands:
+From a directory of cycle-level campaign logs to every result the paper reports. Two
+commands, and neither of them draws anything:
 
 ```bash
-bash scripts/04_reduce.sh      # cycle logs  -> one row per campaign
-bash scripts/05_tables.sh      # that parquet -> results/derived/final/*.csv
+bash scripts/04_reduce.sh      # cycle logs   -> one row per campaign
+bash scripts/05_analysis.sh    # that parquet -> results/derived/final/*.csv
 ```
+
+Nothing in either stage imports matplotlib, so the analysis runs in an environment that has
+statsmodels and no plotting stack at all.
 
 Both are deterministic. Re-running them on the archived log reproduces the deposited tables
 byte for byte.
@@ -53,7 +57,7 @@ rather than ignored.
 
 ## Stage 3 — the tables
 
-`scripts/05_tables.sh` runs eight stages into `results/derived/final/`:
+`scripts/05_analysis.sh` runs nine stages into `results/derived/final/`:
 
 | stage | tool | writes |
 |---|---|---|
@@ -62,9 +66,10 @@ rather than ignored.
 | 3 | `mldex_positive_results.py` | `P1`–`P3`: what guidance buys, selection rules, recovery |
 | 4 | `mldex_config_guide.py` | `config_A100/`, `config_A400/`: the configuration guide |
 | 5 | `mldex_group_transfer.py` | `G1`: the transfer gap under stricter held-out schemes |
-| 6 | `mldex_patience.py` | `PAT`: the patience-free arm |
-| 7 | `mldex_zeroshot_baseline.py` | `zeroshot.csv`: the label-free comparator |
-| 8 | `mldex_revision_numbers.py`, `mldex_audit.py` | `R1`–`R4`, and the independent audit |
+| 6 | `mldex_full_matrix_table.py` | `E6_all_combos_by_library.csv`: all 10,752 cells |
+| 7 | `mldex_patience.py` | `PAT`: the patience-free arm |
+| 8 | `mldex_zeroshot_baseline.py` | `zeroshot.csv`: the label-free comparator |
+| 9 | `mldex_revision_numbers.py`, `mldex_audit.py` | `R1`–`R4`, and the independent audit |
 
 Prefixes are stable: `T` headline, `E` extra, `P` positive, `R` revision, `G` grouping,
 `PAT` patience, `AUDIT` audit.
@@ -79,13 +84,11 @@ Figure 11's ESM-C row comes from `E4_recommendations_with_esmc.csv`, which stage
 for exactly that purpose. Adding the flag answers a different question and silently changes
 the paper's numbers.
 
-### The two stages that need more than the run log
+### The one stage that needs more than the run log
 
-- **Stage 7** scores variants from a cached language-model matrix, so it needs the feature
-  cache rather than the log. The archive ships the resulting `zeroshot.csv`; set
-  `MLDEX_RESCORE_ZEROSHOT=1` to recompute it from a cache you have built yourself.
-- **`E6_all_combos_by_library.csv`** is written by the figure stage, not here, because it is
-  the 10,752-cell table that the full-matrix supplementary figures are drawn from.
+**Stage 8** scores variants from a cached language-model matrix, so it needs the feature
+cache rather than the log. The archive ships the resulting `zeroshot.csv`; set
+`MLDEX_RESCORE_ZEROSHOT=1` to recompute it from a cache you have built yourself.
 
 ## Stage 4 — the audit
 
@@ -98,10 +101,10 @@ was traced and one of the two was wrong. Keep it in the chain.
 `AUDIT_thin_cells.csv` lists design cells with fewer campaigns than the design calls for —
 9 of 3,584, none empty.
 
-## Numbers for the manuscript
+## Numbers for the manuscript — optional, and outside the chain
 
 ```bash
-bash scripts/07_numbers.sh
+bash tools/manuscript/build_numbers.sh
 ```
 
 No result in the paper is typed by hand. `mldex_inject_numbers.py` writes

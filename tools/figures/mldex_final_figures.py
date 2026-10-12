@@ -13,8 +13,8 @@
 Reads only CSVs written by ``mldex_final_tables.py`` / ``mldex_extra_tables.py`` /
 ``mldex_config_guide.py`` (``results/derived/final``), so it needs matplotlib and
 seaborn but not parquet or statsmodels. The visual system (Okabe-Ito palettes, family
-colours and markers, type scale, panel letters, vector PDF + 600 dpi PNG export) is the old
-``mldex/analysis/style.py`` loaded unchanged, so the two papers look like one project.
+colours and markers, type scale, panel letters, vector PDF + 600 dpi PNG export) lives in
+``tools/figures/style.py``.
 
     main:  fig1_design  fig2_transfer  fig3_budget  fig4_plm  fig5_default  fig6_guide
     SI:    figS1_combo_by_library  figS2_budget_by_library  figS3_start_contamination
@@ -35,13 +35,13 @@ from matplotlib.patches import Rectangle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location(
-    "s16style", os.path.join(HERE, "..", "src", "mldex", "analysis", "style.py"))
+    "s16style", os.path.join(HERE, "style.py"))
 S = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(S)
 S.apply_style()
 
-D = os.path.join(HERE, "..", "results", "derived", "final")
-PREVIEW = os.path.join(HERE, "..", "results", "previews")
+D = os.path.join(HERE, "..", "..", "results", "derived", "final")
+PREVIEW = os.path.join(HERE, "..", "..", "results", "previews")
 os.makedirs(PREVIEW, exist_ok=True)
 OI = S.OKABE_ITO
 TYPE_COLOR = {"combinatorial": OI["blue"], "substitution": OI["orange"]}

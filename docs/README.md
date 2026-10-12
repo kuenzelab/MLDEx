@@ -26,7 +26,7 @@ tutorial; this is the reference.
 |---|---|
 | [08 — Analysis](08-analysis.md) | the reduction, the population, every derived table |
 | [09 — Statistics](09-statistics.md) | estimators, clustering, bootstraps, multiplicity |
-| [10 — Figures and tables](10-figures-and-tables.md) | what each figure shows and which file makes it |
+| [10 — Figures](10-figures-and-tables.md) | optional: what each figure shows and which file makes it |
 | [11 — Reproducing the paper](11-reproducing-the-paper.md) | the exact chain, with what is and is not re-runnable |
 | [12 — Results](12-results.md) | the findings, with the numbers and where each comes from |
 

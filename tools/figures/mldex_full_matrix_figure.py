@@ -20,11 +20,14 @@ ESM-C is included here, unlike in the comparisons that rank combinations against
 where it is excluded as pre-registered because its read-out layer was tuned per landscape. It
 is marked in the representation labels so a reader cannot mistake it for a like-for-like entry.
 
-One figure per budget: figS7_all_combos_A100, figS8_all_combos_A200, figS9_all_combos_A400,
-plus a long-form CSV of every cell.
+One figure per budget: figS7_all_combos_A100, figS8_all_combos_A200, figS9_all_combos_A400.
+
+Reads E6_all_combos_by_library.csv, which `tools/mldex_full_matrix_table.py` writes as part
+of the analysis. It used to compute that table itself, which made a derived result reachable
+only by running matplotlib; drawing and tabulating are now separate.
 
 Usage:
-    python tools/mldex_full_matrix_figure.py --runs results/derived/mldex_runs.parquet
+    python tools/figures/mldex_full_matrix_figure.py
 """
 import argparse
 import importlib.util
@@ -39,13 +42,13 @@ from matplotlib.patches import Rectangle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location(
-    "s16style", os.path.join(HERE, "..", "src", "mldex", "analysis", "style.py"))
+    "s16style", os.path.join(HERE, "style.py"))
 S = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(S)
 S.apply_style()
 
-PREVIEW = os.path.join(HERE, "..", "results", "previews")
-DERIVED = os.path.join(HERE, "..", "results", "derived", "final")
+PREVIEW = os.path.join(HERE, "..", "..", "results", "previews")
+DERIVED = os.path.join(HERE, "..", "..", "results", "derived", "final")
 os.makedirs(PREVIEW, exist_ok=True)
 
 MODELS = ["linear", "ridge", "elastic_net", "svr", "rf", "lightgbm", "xgboost", "mlp"]
@@ -57,19 +60,6 @@ BUDGETS = [("prim_at_100", 100, "figS7_all_combos_A100"),
 
 def lib(x):
     return LIB_LABEL.get(x, x)
-
-
-def build(runs):
-    """Mean success per representation, model and landscape, greedy acquisition."""
-    d = runs[(runs["acquisition"] == "greedy") & (~runs["prim_at_start"])
-             & (runs["model"].isin(MODELS))]
-    rows = []
-    for ep, A, _ in BUDGETS:
-        t = d.groupby(["embedding", "model", "dataset"])[ep].mean().reset_index()
-        t = t.rename(columns={ep: "success"})
-        t["assays"] = A
-        rows.append(t)
-    return pd.concat(rows, ignore_index=True)
 
 
 def panel_order(long):
@@ -121,18 +111,12 @@ def draw(long, ep, A, stem, embs, libs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", default="results/derived/mldex_runs.parquet")
+    ap.add_argument("--table", default=os.path.join(DERIVED, "E6_all_combos_by_library.csv"),
+                    help="written by tools/mldex_full_matrix_table.py")
     a = ap.parse_args()
-    runs = pd.read_parquet(a.runs, columns=["embedding", "model", "dataset", "acquisition",
-                                            "prim_at_start", "prim_at_100", "prim_at_200",
-                                            "prim_at_400"])
-    long = build(runs)
-    os.makedirs(DERIVED, exist_ok=True)
-    out = os.path.join(DERIVED, "E6_all_combos_by_library.csv")
-    long.to_csv(out, index=False)
-    print(f"wrote {out}: {len(long)} cells, "
-          f"{long['embedding'].nunique()} representations x {long['model'].nunique()} models "
-          f"x {long['dataset'].nunique()} landscapes x {long['assays'].nunique()} budgets")
+    if not os.path.exists(a.table):
+        raise SystemExit(f"{a.table} missing -- run scripts/05_analysis.sh first")
+    long = pd.read_csv(a.table)
     embs, libs = panel_order(long)
     for ep, A, stem in BUDGETS:
         draw(long, ep, A, stem, embs, libs)

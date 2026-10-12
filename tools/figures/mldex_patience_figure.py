@@ -29,13 +29,13 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location(
-    "s16style", os.path.join(HERE, "..", "src", "mldex", "analysis", "style.py"))
+    "s16style", os.path.join(HERE, "style.py"))
 S = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(S)
 S.apply_style()
 OI = S.OKABE_ITO
-D = os.path.join(HERE, "..", "results", "derived", "final")
-PREVIEW = os.path.join(HERE, "..", "results", "previews")
+D = os.path.join(HERE, "..", "..", "results", "derived", "final")
+PREVIEW = os.path.join(HERE, "..", "..", "results", "previews")
 os.makedirs(PREVIEW, exist_ok=True)
 
 GAIN_COLOR = {10: OI["blue"], 20: OI["green"], 50: OI["orange"], 100: OI["vermillion"]}

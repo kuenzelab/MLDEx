@@ -191,7 +191,7 @@ def test_config_matches_code():
     import yaml
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location(
-        "st", root / "src" / "mldex" / "analysis" / "style.py")
+        "st", root / "tools" / "figures" / "style.py")
     style = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(style)
 

@@ -70,7 +70,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns  # noqa: F401  - importing registers crest/rocket/vlag/mako colormaps
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 MASTER_CSV = ROOT / "mldex" / "results" / "mldex_master.csv"
 EXTRA_CSVS = [ROOT / "mldex" / "results" / "mldex_esmc.csv",
               ROOT / "mldex" / "results" / "mldex_slae.csv"]

@@ -93,7 +93,8 @@ before you commit to it. Read [06 — Running campaigns](06-running-campaigns.md
 | `MLDEX_DATA_ROOT` | the directory above it, used only by `scripts/01_get_data.sh` |
 | `MLDEX_PDB_DIR` | structures (default `data/structures`) |
 | `MLDEX_CACHE_DIR` | feature cache (default `cache/`) |
-| `MLDEX_FIG_DIR` | figure output root; otherwise next to the manuscript, or `figures/` |
+| `MLDEX_FIG_DIR` | figure output root (figures only; otherwise next to the manuscript, or `figures/`) |
+| `MLDEX_TEX` | where the optional manuscript macros are written |
 | `MLDEX_SHARD` | `i/K` — run shard *i* of *K* |
 | `MLDEX_SUBSHARD` | `j/M` — split one shard further, for stragglers |
 | `MLDEX_TIME_BUDGET_S` | stop cleanly and exit 75 so Slurm requeues the job |

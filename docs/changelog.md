@@ -8,7 +8,7 @@ reproducibility fixes, and the restructure for public release.
 ## 0. Restructure for public release (2026-10-12)
 
 Layout, naming and packaging only, except for the four fixes listed under 0.3. No result
-changed: re-running the whole chain on the archived log returns 86 of 87 derived tables byte
+changed: re-running the whole chain on the archived log returns 90 of 91 derived files byte
 for byte, and all 21 figures pixel for pixel.
 
 ### 0.1 Layout
@@ -51,9 +51,37 @@ rather than inventing one and refuses to write a Python file whose AST the edit 
 - **The numbers appenders raised `FileNotFoundError`** when `numbers.tex` did not exist,
   which made each of them unrunnable on its own.
 
+### 0.5 Running and analysis only (2026-10-12, later)
+
+`scripts/` had a figure stage and a manuscript-macro stage in it, so the default chain drew
+plots nobody needed in order to produce numbers. It is now run and analyse, and nothing in
+`scripts/`, `src/mldex/` or `tools/*.py` imports matplotlib.
+
+- `05_tables.sh` → `05_analysis.sh`; `08_build_archive.sh` → `06_build_archive.sh`.
+- `06_figures.sh` → `tools/figures/build_figures.sh`, with the five figure scripts beside it.
+- `07_numbers.sh` → `tools/manuscript/build_numbers.sh`, with the macro injector.
+- `make figures`, `make tables` and `make numbers` are gone; `make analysis` and
+  `make reproduce` remain.
+
+Three things had to be untangled first, each of which was a result reachable only through
+the plotting code:
+
+- **`E6_all_combos_by_library.csv`** — 10,752 cells — was computed inside the figure that
+  draws it. Split into `tools/mldex_full_matrix_table.py`, which runs as analysis stage 6;
+  the figure now reads the CSV. Verified byte-identical to the deposited table.
+- **`Numbers`**, the macro accumulator, was imported from the macro injector by the patience
+  and revision tools, so moving the injector out of the analysis path broke both. It is now
+  `tools/mldex_macros.py`, which `tools/manuscript/` imports and not the other way round.
+- **`style.py`**, the plotting style, was the last file in `src/mldex/analysis/`. It is now
+  `tools/figures/style.py`, and that package directory is gone — the package contains no
+  plotting code at all.
+
+Verified after the move: the analysis reproduces every deposited result, and the 21 figures
+come out pixel-identical from their new location.
+
 ### 0.4 One trap documented rather than fixed
 
-`scripts/05_tables.sh` initially passed `--include-esmc` to the configuration guide. That
+`scripts/05_analysis.sh` initially passed `--include-esmc` to the configuration guide. That
 changes the population from 27 × 8 = 216 combinations to 224, because ESM-C is a level of the
 design but is excluded from the separability claim — its read-out layer was chosen on
 held-out data. Caught by diffing the regenerated `config_A*/` against the deposited ones. The
@@ -619,7 +647,7 @@ with `PYTHONNOUSERSITE=1 PYTHONPATH=.../src`.
 Logged before the confirmatory numbers are quoted anywhere. Each entry: what changed, why, and
 what it does to the pre-registered claim. Code: `tools/mldex_reduce.py`,
 `tools/mldex_final_tables.py`, `tools/mldex_extra_tables.py`,
-`tools/mldex_config_guide.py`, `tools/mldex_final_figures.py`; outputs in
+`tools/mldex_config_guide.py`, `tools/figures/mldex_final_figures.py`; outputs in
 `results/derived/final/`.
 
 ### D1. Runs whose starting set already holds a primary-endpoint target are excluded

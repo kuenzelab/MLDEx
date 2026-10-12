@@ -26,13 +26,13 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location(
-    "s16style", os.path.join(HERE, "..", "src", "mldex", "analysis", "style.py"))
+    "s16style", os.path.join(HERE, "style.py"))
 S = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(S)
 S.apply_style()
 OI = S.OKABE_ITO
-D = os.path.join(HERE, "..", "results", "derived", "final")
-PREVIEW = os.path.join(HERE, "..", "results", "previews")
+D = os.path.join(HERE, "..", "..", "results", "derived", "final")
+PREVIEW = os.path.join(HERE, "..", "..", "results", "previews")
 
 LABEL = {"landscape": "leave one\nlandscape out", "protein": "same protein\nheld out together",
          "study": "also same\nstudy"}

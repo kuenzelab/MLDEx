@@ -98,7 +98,7 @@ beyond 100 assays should be read against that arm, not the default one.
 
 ## Determinism
 
-Every bootstrap is seeded. `tools/mldex_final_figures.py` seeds **per figure**, from the
+Every bootstrap is seeded. `tools/figures/mldex_final_figures.py` seeds **per figure**, from the
 figure's own name, so re-rendering one figure gives the same jitter and the same intervals
 regardless of which other figures ran in the same process — a single module-level generator
 made each figure depend on the ones before it. Every table tool is a single entry point that

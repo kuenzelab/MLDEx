@@ -32,10 +32,12 @@ Thin, numbered, and each one fails loudly. Run them in order the first time.
 | `02_demo.sh` | eight campaigns on one library, end to end |
 | `03_run_campaign.sh` | a campaign grid, locally or as one shard |
 | `04_reduce.sh` | cycle logs → one row per campaign |
-| `05_tables.sh` | that parquet → every derived table |
-| `06_figures.sh` | derived tables → every figure, PDF and PNG |
-| `07_numbers.sh` | the LaTeX macros the manuscript cites |
-| `08_build_archive.sh` | assemble and checksum the Zenodo deposit |
+| `05_analysis.sh` | that parquet → every analysis result |
+| `06_build_archive.sh` | assemble and checksum the Zenodo deposit |
+
+Figures are not in this chain. Nothing in `scripts/` or in the analysis imports matplotlib,
+and no result depends on a plot; the manuscript figures are built on their own by
+`tools/figures/build_figures.sh`.
 
 ## src/mldex/
 
@@ -53,7 +55,6 @@ Thin, numbered, and each one fails loudly. Run them in order the first time.
 | `simulation/cost_model.py` | per-scenario cost prediction, for scheduling |
 | `landscape/` | landscape covariates and the decorrelating library selector |
 | `hpc/` | the cluster runner, the sbatch scripts, preflight and weight prefetch |
-| `analysis/style.py` | the house plotting style every figure imports |
 
 ## tools/
 
@@ -78,8 +79,9 @@ Thin, numbered, and each one fails loudly. Run them in order the first time.
 | `mldex_patience_figure.py`, `mldex_group_figure.py`, `mldex_full_matrix_figure.py` | the rest |
 | `export_figures.py` | both formats into one directory, under the paper's numbering |
 | `stamp_headers.py` | re-stamp the canonical header onto every script |
+| `figures/` | the plotting code, `style.py` and `build_figures.sh`; needed for no result |
 | `campaign_ops/` | shard manifests, completed-run index, per-shard status, makespan |
-| `manuscript/` | one-off document surgery; nothing here is needed to reproduce a result |
+| `manuscript/` | document surgery and the LaTeX macro generator; needed for no result |
 
 ## archive/
 
@@ -91,8 +93,9 @@ Not maintained, not in the default path, kept because deleting it would destroy 
 | `legacy_scripts/` | one-off scripts from the same period |
 | `one_off/` | superseded utilities |
 
-`archive/analysis_stage1/` expects to run from `src/mldex/analysis/`, where it used to live;
-`style.py` stayed behind in the package because every current figure imports it.
+`archive/analysis_stage1/` expects to run from `src/mldex/analysis/`, where it used to live.
+That directory is gone: `style.py`, the only part of it still in use, is now
+`tools/figures/style.py`, so the package contains no plotting code at all.
 
 ## Conventions
 

@@ -17,10 +17,9 @@ bash scripts/01_get_data.sh
 # 3. the run log, from Zenodo -- see docs/15-zenodo-archive.md
 #    unpack run_log/ into results/analysis_input/
 
-# 4. reduce, tabulate, draw
+# 4. reduce, then analyse
 bash scripts/04_reduce.sh
-bash scripts/05_tables.sh
-bash scripts/06_figures.sh
+bash scripts/05_analysis.sh
 ```
 
 Or, from the top of the repository:
@@ -29,11 +28,21 @@ Or, from the top of the repository:
 make reproduce
 ```
 
-**This has been verified.** Re-running stages 4–6 on the archived log returns 86 of the 87
-derived CSVs byte for byte — the 87th differs in the sixteenth significant digit of one
-bootstrap confidence bound, a floating-point summation-order artefact — and all 21 figures
-pixel for pixel when rendered by the same matplotlib. Tables are environment-independent; figures are not — a different matplotlib
-lays text out differently, so compare the numbers, not the pixels, across environments.
+**This has been verified.** Re-running the two stages on the archived log returns 90 of the
+91 derived files byte for byte; the 91st differs in the sixteenth significant digit of one
+bootstrap confidence bound, a floating-point summation-order artefact. The audit agrees with
+the manuscript on all four headline estimates.
+
+**Figures are not part of this.** No analysis result depends on a plot, and nothing in the
+chain imports matplotlib. If you want the manuscript figures as well:
+
+```bash
+bash tools/figures/build_figures.sh
+```
+
+They reproduce pixel for pixel when rendered by the same matplotlib. Unlike the tables they
+are not environment-independent — a different matplotlib lays text out differently — so
+across environments compare the numbers, not the pixels.
 
 Two things do not rebuild from the log alone, and both ship with the archive:
 
@@ -41,7 +50,7 @@ Two things do not rebuild from the log alone, and both ship with the archive:
   `MLDEX_RESCORE_ZEROSHOT=1` to recompute it from a cache you have built; otherwise the
   archived file is used.
 - `tables/landscape_covariates.csv` is computed from the libraries, and
-  `scripts/05_tables.sh` computes it if it is missing.
+  `scripts/05_analysis.sh` computes it if it is missing.
 
 ### Checking the result
 
@@ -62,7 +71,7 @@ and [07 — HPC](07-hpc.md) first, and run one shard before committing an alloca
 python tools/build_campaign_grid.py --out config/campaign_mldex16.json
 python -m mldex.hpc.campaign --grid <grid> --encode-only --shard i/8     # ~694 GB of features
 bash src/mldex/hpc/submit_leipzig_cpu.sh                                  # or your own sbatch
-bash scripts/04_reduce.sh && bash scripts/05_tables.sh && bash scripts/06_figures.sh
+bash scripts/04_reduce.sh && bash scripts/05_analysis.sh
 ```
 
 The patience-free arm is a separate, much smaller campaign:
@@ -76,9 +85,10 @@ done
 
 ## What will not reproduce exactly, and why
 
-- **Figure pixels across matplotlib versions.** Every figure is seeded and deterministic,
-  but text metrics and default layout change between matplotlib releases. The pinned version
-  in `environment.yml` is the one the deposited figures were drawn with.
+- **Figure pixels across matplotlib versions**, if you build the figures at all. Every
+  figure is seeded and deterministic, but text metrics and default layout change between
+  matplotlib releases. The pinned version in `environment.yml` is the one the deposited
+  figures were drawn with.
 - **Wall-clock times.** `wall_s` is hardware. The cost-adjusted frontier (Figure 10) uses a
   cost model calibrated on the published campaign's hardware, not on yours.
 - **The predecessor four-landscape corpus.** It set no global seed, and its initial-set draw
@@ -105,7 +115,7 @@ ProteinGym 1.3 ──► data/libraries/*.csv
                         └──────────────────────────────┤
                                                        ▼
                                         results/derived/final/*.csv
-                                                 │           │
-                                                 ▼           ▼
-                                           figures/     numbers.tex
 ```
+
+Everything below that line — figures, the manuscript's LaTeX macros — is optional and lives
+outside `scripts/`.

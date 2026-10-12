@@ -9,9 +9,9 @@ any default path, and not needed to reproduce any result.**
 | `legacy_scripts/` | one-off analyses from the same period |
 | `one_off/` | superseded utilities — notably `clean_and_header.py`, replaced by `tools/stamp_headers.py` |
 
-`analysis_stage1/` expects to run from `src/mldex/analysis/`, where it used to live.
-`style.py` stayed behind in the package, because every current figure imports it; the rest
-moved here. Some of these scripts also write into a manuscript tree that is not part of this
+`analysis_stage1/` expects to run from `src/mldex/analysis/`, where it used to live. That
+directory no longer exists: `style.py`, the only part of it still in use, is now
+`tools/figures/style.py`. Some of these scripts also write into a manuscript tree that is not part of this
 repository and will fail until one is present. That is why they are archived rather than
 wired into a target.
 

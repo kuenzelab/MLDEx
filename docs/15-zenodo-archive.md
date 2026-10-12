@@ -9,9 +9,9 @@ for the **code**. Everything large lives there and nothing large is tracked in g
 ## Building it
 
 ```bash
-bash scripts/08_build_archive.sh                 # -> ../mldex_zenodo/mldex-v1.0.0/
-bash scripts/08_build_archive.sh ../out --zip    # and a .zip beside it
-MLDEX_VERSION=1.1.0 bash scripts/08_build_archive.sh
+bash scripts/06_build_archive.sh                 # -> ../mldex_zenodo/mldex-v1.0.0/
+bash scripts/06_build_archive.sh ../out --zip    # and a .zip beside it
+MLDEX_VERSION=1.1.0 bash scripts/06_build_archive.sh
 ```
 
 The code snapshot is taken from **git at HEAD**, not from the working copy, so the deposit
@@ -25,11 +25,11 @@ Rebuilding after the DOI is reserved re-compresses 2.5 GB of cycle logs that did
 Skip that:
 
 ```bash
-bash scripts/08_build_archive.sh ../out \
+bash scripts/06_build_archive.sh ../out \
     --reuse-tars ../out/previous/run_log/raw
 ```
 
-`scripts/08_build_archive.sh` passes every argument after the output directory straight to
+`scripts/06_build_archive.sh` passes every argument after the output directory straight to
 `tools/build_zenodo_archive.py`.
 
 Only while the logs are unchanged — it copies the tarballs without re-reading the source.
@@ -72,7 +72,7 @@ README.
 
 ## Releasing
 
-1. `bash scripts/08_build_archive.sh --zip` on a clean tree.
+1. `bash scripts/06_build_archive.sh --zip` on a clean tree.
 2. Check `MANIFEST.csv` and the total size.
 3. Create the Zenodo deposit, upload, **reserve the DOI**.
 4. Put the reserved DOI into `CITATION.cff`, this file, and the manuscript's data-availability

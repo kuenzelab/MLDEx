@@ -10,7 +10,7 @@
 # License: MIT
 
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUNS="${MLDEX_RUNS:-$ROOT/results/derived/mldex_runs.parquet}"
 FINAL="${MLDEX_FINAL:-$ROOT/results/derived/final}"
 PATIENCE="${MLDEX_PATIENCE:-$ROOT/results/analysis_input/patience}"
@@ -24,7 +24,7 @@ mkdir -p "$TEX"
 # extend it, each rewriting its own delimited block, so the order below matters and running
 # it twice is safe. A macro added to numbers.tex by hand disappears at the next run without
 # warning: if the text needs a quantity, add it to a generator.
-python tools/mldex_inject_numbers.py   --in "$FINAL" --out "$TEX"
+python tools/manuscript/mldex_inject_numbers.py   --in "$FINAL" --out "$TEX"
 python tools/mldex_revision_numbers.py --runs "$RUNS" --final "$FINAL" --out "$TEX"
 [[ -d "$PATIENCE" ]] && python tools/mldex_patience.py --patience "$PATIENCE" \
     --runs "$RUNS" --out "$FINAL" --tex "$TEX"

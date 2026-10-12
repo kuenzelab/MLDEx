@@ -1,18 +1,22 @@
-# 10 — Figures and tables
+# 10 — Figures
+
+**Figures are not part of the analysis.** Nothing in `scripts/` imports matplotlib and no
+result depends on a plot, so a clone that only wants the numbers never runs any of this. The
+figures are a manuscript artefact, built on their own:
 
 ```bash
-bash scripts/06_figures.sh            # all 21 figures, PDF + 600 dpi PNG
-bash scripts/06_figures.sh my_figs    # into a directory of your choosing
+bash tools/figures/build_figures.sh            # all 21 figures, PDF + 600 dpi PNG
+bash tools/figures/build_figures.sh my_figs    # into a directory of your choosing
 ```
 
-Figures read the derived CSVs, not the run log — except the three full-matrix supplementary
-panels, which are built from the log directly. The whole stage takes a couple of minutes.
+They read the derived CSVs that `scripts/05_analysis.sh` writes, so run that first. The
+stage takes a couple of minutes.
 
 ## Where they land
 
 `MLDEX_FIG_DIR` overrides everything. Otherwise figures go next to the manuscript when a
 manuscript tree is present, and into `figures/` when it is not, so a clone that carries no
-manuscript still builds every figure. `tools/export_figures.py` then copies both formats into
+manuscript still builds every figure. `tools/figures/export_figures.py` then copies both formats into
 one directory under the manuscript's own numbering — the generators name files after what
 they show, which is more useful while working and useless when handing a set to a journal.
 
@@ -45,13 +49,14 @@ they show, which is more useful while working and useless when handing a set to 
 | S7–S9 | `figS7/8/9_all_combos_A100/200/400` | all 28 representations × 8 regressors × 16 landscapes, at each budget |
 | S10 | `figS10_group_transfer` | the transfer gap under protein- and study-level grouping |
 
-S7–S9 come from `E6_all_combos_by_library.csv`, a 10,752-cell table written by
-`tools/mldex_full_matrix_figure.py` — the figure stage, not the table stage, because nothing
-else needs it.
+S7–S9 come from `E6_all_combos_by_library.csv`, the 10,752-cell table written by
+`tools/mldex_full_matrix_table.py` in the analysis. The figure that draws it used to compute
+it too, which made a derived result reachable only by running matplotlib; tabulating and
+drawing are now separate.
 
 ## House style
 
-`src/mldex/analysis/style.py` holds the whole visual system: Okabe–Ito palettes, per-family
+`tools/figures/style.py` holds the whole visual system: Okabe–Ito palettes, per-family
 colours and markers, the type scale, panel letters, and the PDF + 600 dpi PNG export. Import
 it rather than setting rcParams in a figure script.
 
@@ -65,7 +70,7 @@ Two conventions, both deliberate:
 ## Rebuilding one figure
 
 ```bash
-python tools/mldex_final_figures.py fig_selection fig4
+python tools/figures/mldex_final_figures.py fig_selection fig4
 ```
 
 The function names are the generator stems minus the descriptive suffix (`fig_selection` →
@@ -74,6 +79,7 @@ gives exactly what rebuilding all of them would.
 
 ## Tables in the paper
 
-Table 1 (the library table) is generated from `T0_libraries.csv`. The supplementary tables
-are generated from the derived CSVs the same way. No table in the paper is typed by hand, for
-the same reason no number is — see [08 — Analysis](08-analysis.md).
+Tables are not built here. Table 1 is generated from `T0_libraries.csv` and the supplementary
+tables from the derived CSVs, all of which come out of
+[08 — Analysis](08-analysis.md). No table in the paper is typed by hand, for the same reason
+no number is.

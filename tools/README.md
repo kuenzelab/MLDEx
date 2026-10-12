@@ -25,21 +25,28 @@ Everything here expects `PYTHONPATH=src` and to be run from the repository root.
 | `mldex_positive_results.py` | `P1`–`P3`: guidance premium, selection rules, recovery |
 | `mldex_config_guide.py` | `config_A100/`, `config_A400/`: the configuration guide |
 | `mldex_group_transfer.py` | `G1`: the transfer gap under stricter grouping |
+| `mldex_full_matrix_table.py` | `E6_all_combos_by_library.csv`: all 10,752 cells |
 | `mldex_patience.py` | `PAT`: the patience-free arm |
 | `mldex_zeroshot_baseline.py` | `zeroshot.csv`: the label-free comparator (needs the feature cache) |
 | `mldex_revision_numbers.py` | `R1`–`R4`: quantities added in revision |
 | `mldex_audit.py` | `AUDIT_*`: every headline number recomputed independently |
-| `mldex_inject_numbers.py` | derived CSVs → `numbers.tex` |
 
-## Figures
+## Figures — not part of the analysis
+
+Nothing in the analysis imports matplotlib, and no result depends on a plot. The figure
+code lives in `figures/` and is run on its own when the manuscript needs it:
+
+```bash
+bash tools/figures/build_figures.sh [output-dir]
+```
 
 | script | writes |
 |---|---|
-| `mldex_final_figures.py` | the main and supplementary figures; takes figure names as arguments |
-| `mldex_patience_figure.py` | the patience-free arm |
-| `mldex_group_figure.py` | the grouping sensitivity |
-| `mldex_full_matrix_figure.py` | the representation × landscape matrices, and the table behind them |
-| `export_figures.py` | both formats into one directory, under the paper's numbering |
+| `figures/mldex_final_figures.py` | the main and supplementary figures; takes figure names as arguments |
+| `figures/mldex_patience_figure.py` | the patience-free arm |
+| `figures/mldex_group_figure.py` | the grouping sensitivity |
+| `figures/mldex_full_matrix_figure.py` | the representation × landscape matrices, from `E6_all_combos_by_library.csv` |
+| `figures/export_figures.py` | both formats into one directory, under the paper's numbering |
 
 ## Maintenance
 
@@ -53,9 +60,12 @@ Everything here expects `PYTHONPATH=src` and to be run from the repository root.
 - **`campaign_ops/`** — bookkeeping that went with a running campaign: shard manifests, the
   completed-run index, per-shard status, makespan estimates, and the two scripts that chose
   the tuning allocation. Useful if you are running a campaign; irrelevant if you are not.
+- **`figures/`** — the plotting code, and `build_figures.sh` which runs all of it. Separate
+  from the analysis because no result depends on a plot.
 - **`manuscript/`** — one-off document surgery (`.docx` image swaps, ACS reformatting,
-  citation renumbering). **Nothing here is needed to reproduce a result.** It is kept because
-  the manuscript it produced is a deliverable, not because it is reusable.
+  citation renumbering), plus `mldex_inject_numbers.py` and `build_numbers.sh`, which turn
+  the derived tables into the LaTeX macros the manuscript cites. **Nothing here is needed to
+  reproduce a result.**
 
 ## The rule these all obey
 
