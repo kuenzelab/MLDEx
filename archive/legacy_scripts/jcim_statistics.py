@@ -1,4 +1,14 @@
 #!/usr/bin/env python
+# MLDEx - Corrected, label-quarantined statistics for the MAP benchmark (Part 2, JCIM)
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 """Corrected, label-quarantined statistics for the MAP benchmark (Part 2, JCIM).
 
 Output filenames embed ``--label`` so corrected and legacy analyses never

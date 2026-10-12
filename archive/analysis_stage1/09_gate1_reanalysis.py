@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Gate 1 re-analysis, and the Gate 2/3 estimator fixes
-# Outputs
+# MLDEx - Gate 1 re-analysis, and the Gate 2/3 estimator fixes
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Gate 1 re-analysis, and the Gate 2/3 estimator fixes.
 
 WHY THIS EXISTS

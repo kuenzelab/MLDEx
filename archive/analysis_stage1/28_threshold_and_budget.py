@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# B.5.1 endpoint robustness, and B.6.1 the budget fraction as a library-level covariate
-# No new simulation. Reads results/derived/{runs,cycles}.parquet
+# MLDEx - B.5.1 endpoint robustness, and B.6.1 the budget fraction as a library-level covariate
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """B.5.1 endpoint robustness, and B.6.1 the budget fraction as a library-level covariate.
 
 B.5.1. Success is defined as reaching 0.95 of a library's maximum. Nothing in the design

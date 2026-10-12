@@ -1,3 +1,13 @@
+# MLDEx - Shared idempotent runner for the local mini-experiments (Parts 4 & 5)
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 """Shared idempotent runner for the local mini-experiments (Parts 4 & 5).
 
 Provides resume-by-default execution, per-run experiment ``run_config.json``

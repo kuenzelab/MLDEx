@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# The batch-size contrast changes sign with the acquisition budget
-# No new simulation. Reads results/derived/{runs,cycles}.parquet
+# MLDEx - The batch-size contrast changes sign with the acquisition budget
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """The batch-size contrast changes sign with the acquisition budget.
 
 This study previously reported that the smallest batch finishes below the largest on every

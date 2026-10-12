@@ -30,9 +30,6 @@ P3  How much of the achievable gain a fixed configuration recovers, against the 
 
 Outputs to results/derived/final/: P1_guidance_curves.csv, P1_guidance_summary.csv,
 P2_selection_strategies.csv, P2_selection_picks.csv, P3_recovery.csv, positive_info.json.
-
-Author: Raj
-License: MIT
 """
 import argparse
 import json

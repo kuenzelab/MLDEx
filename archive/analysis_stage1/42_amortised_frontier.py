@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# F1. The cost--success frontier when feature generation is not free
-# No new simulation. Reads pareto_combinations.csv and library_properties.csv
+# MLDEx - F1. The cost--success frontier when feature generation is not free
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """F1. The cost--success frontier when feature generation is not free.
 
 The reported frontier counts model-fitting time only. Four of the five ridge points on it use

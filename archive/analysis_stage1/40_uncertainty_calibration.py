@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C6. Is the uncertainty that expected improvement consumes actually calibrated?
-# No new campaigns. Reads the cached encodings
+# MLDEx - C6. Is the uncertainty that expected improvement consumes actually calibrated?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C6. Is the uncertainty that expected improvement consumes actually calibrated?
 
 Expected improvement and its relatives need a per-candidate standard deviation, and this

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Phase 5 - automated QC gates. Run by `make check`; exits non-zero on any failure
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Phase 5 - automated QC gates. Run by `make check`; exits non-zero on any failure
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Phase 5 - automated QC gates. Run by `make check`; exits non-zero on any failure.
 
 These exist because version 2 of the manuscript shipped with a stale supplement, a

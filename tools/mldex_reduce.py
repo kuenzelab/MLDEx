@@ -29,9 +29,6 @@ the campaign loaded it (`load_dataset`), so it matches the trajectory's own scal
 Usage:
     PYTHONPATH=src python tools/mldex_reduce.py --in results/analysis_input \
         --out results/derived/mldex_runs.parquet
-
-Author: Raj
-License: MIT
 """
 import argparse
 import glob

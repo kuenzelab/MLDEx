@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C7. Censoring sensitivity for the two contrasts that carry headline results
-# No new simulation. Reads results/derived/{runs,cycles}.parquet
+# MLDEx - C7. Censoring sensitivity for the two contrasts that carry headline results
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C7. Censoring sensitivity for the two contrasts that carry headline results.
 
 \\Ntimeouts\\ runs terminated on the wall-clock limit rather than on the stopping rule, and

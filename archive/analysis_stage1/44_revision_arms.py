@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# The three new arms, plus two checks that needed doing rather than asserting
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - The three new arms, plus two checks that needed doing rather than asserting
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """The three new arms, plus two checks that needed doing rather than asserting.
 
 F.3  Library difficulty ordering. The ordering used throughout was an equal-weight average

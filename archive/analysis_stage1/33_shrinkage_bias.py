@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C3. Is the level-count correction itself level-count biased?
-# No new simulation of campaigns. Reads results/derived/runs.parquet for the SE vectors only
+# MLDEx - C3. Is the level-count correction itself level-count biased?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C3. Is the level-count correction itself level-count biased?
 
 The span over a factor's levels grows in expectation with the number of levels, which

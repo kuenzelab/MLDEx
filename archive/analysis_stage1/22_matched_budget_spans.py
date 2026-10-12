@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Table 1 and Figure 3 recomputed on a matched measurement budget
-# No new simulation. Reads results/derived/{runs,cycles}.parquet
+# MLDEx - Table 1 and Figure 3 recomputed on a matched measurement budget
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Table 1 and Figure 3 recomputed on a matched measurement budget.
 
 The span table compares three quantities on one scale: the empirical-Bayes shrunken span

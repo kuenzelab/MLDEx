@@ -1,4 +1,14 @@
 #!/usr/bin/env python
+# MLDEx - WINDOW C: zero-shot vs supervised NDCG crossover (Part 13)
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 """WINDOW C: zero-shot vs supervised NDCG crossover (Part 13).
 
 This is the headline JCIM comparison and the easiest to get wrong: legacy

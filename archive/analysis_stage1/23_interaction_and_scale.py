@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# B.2 library x factor interaction, and B.3.1 the same contrasts on a collapsible scale
-# No new simulation. Reads results/derived/{runs,cycles}.parquet
+# MLDEx - B.2 library x factor interaction, and B.3.1 the same contrasts on a collapsible scale
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """B.2 library x factor interaction, and B.3.1 the same contrasts on a collapsible scale.
 
 B.2. The pooled GEE is purely additive, so it cannot express the fact --- established

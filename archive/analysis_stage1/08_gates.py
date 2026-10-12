@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Phase 2 gates 1-3. Decision rules were fixed in analysis/PREREGISTRATION.md (commit
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Phase 2 gates 1-3. Decision rules were fixed in analysis/PREREGISTRATION.md (commit
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Phase 2 gates 1-3. Decision rules were fixed in analysis/PREREGISTRATION.md (commit
 8d933ee) before this script was written.
 

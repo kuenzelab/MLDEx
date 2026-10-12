@@ -1,3 +1,13 @@
+# MLDEx - Zero-shot baseline: ESM-1v masked-marginal log-likelihood ratio
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 """
 Zero-shot baseline: ESM-1v masked-marginal log-likelihood ratio.
 ESM-1v (650M, fp32 ~2.6 GB) fits comfortably on an RTX 3070 Ti with batch_size=1.

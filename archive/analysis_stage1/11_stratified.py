@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Gate 1 final re-score, and the within-library re-analysis Gate 4 forces
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Gate 1 final re-score, and the within-library re-analysis Gate 4 forces
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Gate 1 final re-score, and the within-library re-analysis Gate 4 forces.
 
 Gate 1 is re-scored against the Gate 5 minimum detectable effect (9.14 pp). Only the

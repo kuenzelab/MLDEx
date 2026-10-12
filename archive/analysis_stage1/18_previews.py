@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Mirror every figure into results/previews/ as a single PNG gallery
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Mirror every figure into results/previews/ as a single PNG gallery
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Mirror every figure into results/previews/ as a single PNG gallery.
 
 The figure PDFs live next to the documents that include them: main-text figures under

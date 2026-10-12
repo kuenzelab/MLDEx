@@ -27,9 +27,6 @@ manuscript's estimate is optimistic.
 
 Usage:
     python tools/mldex_group_transfer.py --runs results/derived/mldex_runs.parquet
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

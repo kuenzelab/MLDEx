@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C4. Is the factor ordering an artefact of decomposing variance on the wrong scale?
-# No new simulation. Reads results/derived/runs.parquet
+# MLDEx - C4. Is the factor ordering an artefact of decomposing variance on the wrong scale?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C4. Is the factor ordering an artefact of decomposing variance on the wrong scale?
 
 The partial eta-squared behind Figure 3 is an ordinary-least-squares ANOVA fitted to

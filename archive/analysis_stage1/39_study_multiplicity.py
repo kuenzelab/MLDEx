@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C8. What does multiplicity look like across the whole study, not one family at a time?
-# No new simulation. Reads results/tables/resolution_by_family.csv
+# MLDEx - C8. What does multiplicity look like across the whole study, not one family at a time?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C8. What does multiplicity look like across the whole study, not one family at a time?
 
 This work screens each comparison family against its own bound, which is the right unit for

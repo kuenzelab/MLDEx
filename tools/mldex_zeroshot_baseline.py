@@ -25,9 +25,6 @@ screening of the same A.
 
 Usage (on the cluster, where cache/ lives):
     PYTHONPATH=src python tools/mldex_zeroshot_baseline.py --out results/derived/zeroshot.csv
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Injection layer: numbers.json -> manuscript/paper/numbers.tex
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Injection layer: numbers.json -> manuscript/paper/numbers.tex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Injection layer: numbers.json -> manuscript/paper/numbers.tex
 
 Every quantity the manuscript reports is emitted here as a LaTeX macro. The .tex sources

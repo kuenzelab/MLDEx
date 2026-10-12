@@ -19,9 +19,6 @@ Writes results/derived/final/AUDIT_*.csv and prints a summary table.
 
 Usage:
     python tools/mldex_audit.py --runs results/derived/mldex_runs.parquet
-
-Author: Raj
-License: MIT
 """
 import argparse
 import json

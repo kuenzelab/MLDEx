@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Four reviewer-requested checks that need no new campaigns
-# Reads results/derived/{runs,cycles}.parquet and Data/Protein_Gym_Datasets/*.csv
+# MLDEx - Four reviewer-requested checks that need no new campaigns
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Four reviewer-requested checks that need no new campaigns.
 
 C.3  Complete-case exclusion. Four designed cells terminated with a numerical failure and

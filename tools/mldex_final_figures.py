@@ -19,9 +19,6 @@ colours and markers, type scale, panel letters, vector PDF + 600 dpi PNG export)
     main:  fig1_design  fig2_transfer  fig3_budget  fig4_plm  fig5_default  fig6_guide
     SI:    figS1_combo_by_library  figS2_budget_by_library  figS3_start_contamination
            figS4_heterogeneity  figS5_factor_sd
-
-Author: Raj
-License: MIT
 """
 import importlib.util
 import os

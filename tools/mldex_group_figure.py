@@ -14,9 +14,6 @@ Reads G1_group_transfer_summary.csv / _folds.csv from tools/mldex_group_transfer
 the leaderboard-rule transfer gap under three schemes -- leave one landscape out, hold
 same-protein landscapes out together, and also hold the two same-study stability domains out
 together -- with landscape-bootstrap intervals and the per-fold values behind them.
-
-Author: Raj
-License: MIT
 """
 import importlib.util
 import os

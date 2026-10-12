@@ -41,9 +41,6 @@ Heterogeneity (pre-registered H1)
     Higgins-Thompson test-based interval. Fitted on the logit scale (pre-registered) and on
     the identity link (the collapsible risk-difference scale; immune to the quasi-complete
     separation that a 98%-success library can induce).
-
-Author: Raj
-License: MIT
 """
 import argparse
 import itertools

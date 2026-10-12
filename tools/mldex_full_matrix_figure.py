@@ -25,9 +25,6 @@ plus a long-form CSV of every cell.
 
 Usage:
     python tools/mldex_full_matrix_figure.py --runs results/derived/mldex_runs.parquet
-
-Author: Raj
-License: MIT
 """
 import argparse
 import importlib.util

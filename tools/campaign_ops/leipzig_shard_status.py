@@ -16,9 +16,6 @@ the completed-run index or that shard's output CSV. Same membership and resume r
 
 Usage (from the workspace root):
     PYTHONPATH=src envs/mldex/bin/python tools/leipzig_shard_status.py [--csv out.csv]
-
-Author: Raj
-License: MIT
 """
 import argparse
 import glob

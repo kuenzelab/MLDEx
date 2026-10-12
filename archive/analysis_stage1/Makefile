@@ -1,16 +1,12 @@
-# Reproduce the entire Briefings in Bioinformatics submission package from the raw
-# campaign log. Run from the repository root:  make -C analysis all
+# MLDEx - Reproduce the entire Briefings in Bioinformatics submission package from the raw
 #
-#   make -C analysis data      parquet views + QC report
-#   make -C analysis gates     the nine QC gates + the SI analyses
-#   make -C analysis spans     the slow GEE re-fits and rank bootstrap (skipped when current)
-#   make -C analysis tables    every CSV in results/tables + results/numbers.json
-#   make -C analysis figures   main-text and supplementary figures
-#   make -C analysis previews  fast low-resolution figure previews
-#   make -C analysis paper     paper/main.pdf and supplementary/supplementary.pdf
-#   make -C analysis docx      paper/main.docx and supplementary/supplementary.docx
-#   make -C analysis check     submission checks (refs, fonts, overfull boxes)
-#   make -C analysis all       everything above
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
 
 PY      := python3
 ROOT    := $(CURDIR)/..

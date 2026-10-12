@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# C1/C2. Heterogeneity across libraries, with CR2-corrected standard errors
-# No new simulation. Reads results/derived/runs.parquet
+# MLDEx - C1/C2. Heterogeneity across libraries, with CR2-corrected standard errors
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """C1/C2. Heterogeneity across libraries, with CR2-corrected standard errors.
 
 I-squared is the share of observed between-library variation that exceeds within-library

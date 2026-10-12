@@ -47,7 +47,7 @@ CITE = ("SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
 LICENSE = "MIT"
 
 SKIP_DIRS = {".git", "__pycache__", "backups", "results", "data", "manuscript",
-             "figures", "tables", ".pytest_cache", "envs", "archive"}
+             "figures", "tables", ".pytest_cache", "envs"}
 SUFFIXES = {".py", ".sh", ".sbatch", ".yaml", ".yml", ".lua"}
 EXTRA_FILES = {"Makefile"}
 

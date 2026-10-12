@@ -29,9 +29,6 @@ R4  Whether within-campaign selection could do better. The selector is given the
     not see, so it is an upper bound on any real cross-validated selector.
 
 Appends to manuscript/shared/numbers.tex.
-
-Author: Raj
-License: MIT
 """
 import argparse
 import json

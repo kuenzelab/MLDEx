@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Do the GB1 results depend on the software environment they were computed in?
-# No new simulation. Reads the two mldex_gb1 CSVs
+# MLDEx - Do the GB1 results depend on the software environment they were computed in?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Do the GB1 results depend on the software environment they were computed in?
 
 The GB1 arm was executed in the anaconda base environment rather than the MLDEx environment

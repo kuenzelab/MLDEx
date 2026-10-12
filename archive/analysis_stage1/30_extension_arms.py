@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# ESM-C and SLAE: parity check, and where the four arms rank among the 28
-# No new simulation. Reads results/mldex_{esmc,slae}.csv
+# MLDEx - ESM-C and SLAE: parity check, and where the four arms rank among the 28
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """ESM-C and SLAE: parity check, and where the four arms rank among the 28.
 
 Both were executed after the main campaign and written to their own result files rather

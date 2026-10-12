@@ -22,9 +22,6 @@ Outputs, all in ``results/derived/final/``
                                    among cheap (<= 0.05 CPU-h/run) combinations
     E5_best_batch_by_budget.csv    library-balanced best batch size at each assay budget
     E6_family_by_library.csv       success of every representation family in every library
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

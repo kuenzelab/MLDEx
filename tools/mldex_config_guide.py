@@ -23,9 +23,6 @@ correction, so the tied set is if anything too small.
 Usage:
     python tools/mldex_config_guide.py --runs results/derived/mldex_runs.parquet \
         --covariates tables/landscape_covariates.csv --out results/derived/config_guide
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

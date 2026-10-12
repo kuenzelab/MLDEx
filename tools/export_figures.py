@@ -17,9 +17,6 @@ without anyone having to work out which file is which.
 
 Usage:
     python tools/export_figures.py --out manuscript/figures_for_submission
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

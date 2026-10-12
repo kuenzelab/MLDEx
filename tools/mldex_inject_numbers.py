@@ -20,9 +20,6 @@ Writes `manuscript/shared/numbers.tex` and `manuscript/shared/numbers.json`.
 Usage:
     python tools/mldex_inject_numbers.py --in results/derived/final \
         --out manuscript/shared
-
-Author: Raj
-License: MIT
 """
 import argparse
 import json

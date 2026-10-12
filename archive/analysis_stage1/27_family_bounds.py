@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# B.4.1 / B.4.2 --- one resolution bound per comparison family, multiplicity included
-# No new simulation. Reads the existing bootstrap standard errors
+# MLDEx - B.4.1 / B.4.2 --- one resolution bound per comparison family, multiplicity included
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """B.4.1 / B.4.2 --- one resolution bound per comparison family, multiplicity included.
 
 The manuscript quotes a single resolution of 9.14 percentage points and screens every

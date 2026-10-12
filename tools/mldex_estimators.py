@@ -30,9 +30,6 @@ deliberate departures from a naive reading of the pre-registration:
 Usage:
     python tools/mldex_estimators.py --runs results/derived/mldex_runs.parquet \
         --covariates tables/landscape_covariates.csv --out results/derived/first_look
-
-Author: Raj
-License: MIT
 """
 import argparse
 import os

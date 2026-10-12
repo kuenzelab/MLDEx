@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# Figures for the rewritten manuscript (revision 3)
-# No new simulation. Every input is a table already in results/tables/ or the run log
+# MLDEx - Figures for the rewritten manuscript (revision 3)
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Figures for the rewritten manuscript (revision 3).
 
 Four figures are new or rebuilt because the gates changed what the paper claims:

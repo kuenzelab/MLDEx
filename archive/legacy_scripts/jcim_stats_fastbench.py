@@ -1,3 +1,13 @@
+# MLDEx - Run the JCIM statistical framework over the completed fastbench campaign
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 """Run the JCIM statistical framework over the completed fastbench campaign.
 
 `analysis/jcim_statistics.py` already implements the manuscript's statistics

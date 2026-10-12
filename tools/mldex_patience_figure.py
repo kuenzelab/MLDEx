@@ -17,9 +17,6 @@ contrast in the main corpus and in this arm, on the cells the two share, which s
 plateau rule accounts for little of the reversal.
 
 Reads results/derived/final/PAT_*.csv written by tools/mldex_patience.py.
-
-Author: Raj
-License: MIT
 """
 import importlib.util
 import os

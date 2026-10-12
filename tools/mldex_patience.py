@@ -22,9 +22,6 @@ Scope of the arm: 16 landscapes, n_start = 100, 4 representations, 3 regression 
 
 Outputs to results/derived/final/: PAT_success_by_budget.csv, PAT_contrasts.csv,
 PAT_vs_main.csv, patience_info.json.
-
-Author: Raj
-License: MIT
 """
 import argparse
 import glob

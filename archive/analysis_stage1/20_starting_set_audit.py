@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# A.2.5 --- what the starting set already contains, before any model is fitted
-# No new simulation. Reads results/derived/{runs,cycles}.parquet and the DMS tables
+# MLDEx - A.2.5 --- what the starting set already contains, before any model is fitted
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """A.2.5 --- what the starting set already contains, before any model is fitted.
 
 Success is defined as revealing a variant at or above 0.95 of the library maximum. The

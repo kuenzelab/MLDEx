@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-# GB1 as a robustness arm: do the findings survive a change in PREPROCESSING?
-# No new simulation. Reads results/mldex_gb1.csv
+# MLDEx - GB1 as a robustness arm: do the findings survive a change in PREPROCESSING?
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """GB1 as a robustness arm: do the findings survive a change in PREPROCESSING?
 
 GB1 is not a fifth heterogeneity estimate and cannot be one. It has no ddG, so its
