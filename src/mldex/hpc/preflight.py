@@ -1,8 +1,13 @@
-# Preflight: report which grid embeddings/regressors will RUN vs SKIP in the
-# campaign grid -> scheduled runs on the cluster
+# MLDEx - Preflight: report which grid embeddings/regressors will RUN vs SKIP in the
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Preflight: report which grid embeddings/regressors will RUN vs SKIP in the
 current environment, WITHOUT downloading any model weights. Lets you confirm what
 a campaign will actually produce before submitting it.
@@ -56,7 +61,7 @@ def environment():
         "foldseek": shutil.which("foldseek") is not None,
         "faspr": bool(_faspr()),
         "proteinmpnn_repo": os.path.isdir(_repo_dir()),
-        "prosst_repo": os.path.isdir(os.environ.get("FASTBENCH_PROSST_DIR") or os.path.join(
+        "prosst_repo": os.path.isdir(os.environ.get("MLDEX_PROSST_DIR") or os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "tools", "ProSST")),
         "pdb_dir": PDB_DIR,
         "msa_dir": MSA_DIR,
@@ -95,9 +100,9 @@ _REQ = {
 
 
 def _faspr():
-    """Path to the FASPR binary, or None. Accepts MLDEX_ and legacy FASTBENCH_ spellings."""
+    """Path to the FASPR binary, or None. Accepts MLDEX_ and legacy MLDEX_ spellings."""
     import shutil as _sh
-    for v in ("MLDEX_FASPR", "FASTBENCH_FASPR"):
+    for v in ("MLDEX_FASPR", "MLDEX_FASPR"):
         p = os.environ.get(v)
         if p and os.path.isfile(p) and os.access(p, os.X_OK):
             return p
@@ -218,7 +223,7 @@ def main(argv=None) -> int:
     from .campaign import load_grid
 
     ap = argparse.ArgumentParser(description="report what will run in THIS environment")
-    default_grid = Path(__file__).resolve().parents[3] / "config" / "campaign_mldeprism16.json"
+    default_grid = Path(__file__).resolve().parents[3] / "config" / "campaign_mldex16.json"
     ap.add_argument("--grid", default=str(default_grid) if default_grid.exists() else None)
     args = ap.parse_args(argv)
 

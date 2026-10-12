@@ -129,9 +129,9 @@ Zero residual references in `src/`.
 
 ---
 
-## 8. `MLDEprism-16` locked (2026-08-10)
+## 8. `MLDEx` locked (2026-08-10)
 
-**Naming, confirmed.** `MLDEx` is the project; `MLDEprism-16` is the library set only.
+**Naming, confirmed.** `MLDEx` is the project; `MLDEx` is the library set only.
 
 **Data pinned.** ProteinGym 1.3 from Zenodo `10.5281/zenodo.15293562` — the canonical
 `marks.hms.harvard.edu` host was unreachable. All three MD5s verified against the record:
@@ -325,3 +325,321 @@ only `*.py` and `*.sh`, leaving `submit_campaign.sh` pointing at a file that did
 the `p_proteome` account switch, `nproc`-derived worker count for hyperthreading, one BLAS
 thread per worker, bounded matrix cache, 1-day backfill-eligible legs, USR1 grace trap,
 requeue, and the heartbeat/STATUS reporter.
+
+---
+
+## Auxiliary encoders (ESM-C, SLAE) — six defects, all silent
+
+Found while filling the 64 caches the main encode array cannot produce, because ESM-C and
+SLAE each need their own environment. None of these announced itself: five would have
+produced a *completed* job that encoded nothing or encoded the wrong thing.
+
+**1. The ESM-C layer sweep's output was read by nobody.** `esmc_layer_sweep.py` writes
+`config/esmc_layers.json`; the encode path resolved its layer from the hard-coded
+`extras.ESMC_LAYERS`, which covers only the four published-corpus libraries. The other
+twelve resolved to `None` — the **final** layer — while those four used a tuned one. That is
+a mixed read-out inside a single factor level, and it is invisible in every output.
+Measured on YAP1: layer 17 gives held-out ρ = +0.510, the final layer 35 gives +0.391. Fixed
+by `extras._swept_layers()`, precedence `MLDEX_ESMC_LAYER` > swept > published > final.
+
+**2. `encode_esmc.sbatch` encoded the legacy four-library study.** `LIBS=(YAP1 RASK GFP
+PHOT)`, `--array=0-3`. Same class as the `--grid` defect already recorded above. Now 16
+libraries, `--array=0-15`.
+
+**3. `PYTHONPATH` omitted `/src` in both `encode_esmc.sbatch` and `encode_slae.sbatch`.**
+`mldex` is under `src/`, so every task would have died with `ModuleNotFoundError` before
+reaching a GPU. Both now gate on `import mldex` and exit 3.
+
+**4. Every SLAE asset path was wrong.** `$SLURM_SUBMIT_DIR/mldex/tools/...` resolves to
+`<repo>/mldex/mldex/tools/...` — a doubled segment that does not exist — and the PDB/MSA
+directories were given as nested `data/structures/pdb` and `data/structures/msa` when the
+layout on disk is flat (`data/structures/*.pdb`, `data/msa/*`). Its grid pointed at
+`campaign_slae.json`, a legacy four-library file absent from this repo; replaced by
+`config/campaign_slae16.json` (16 × 3 = 48 pairs).
+
+**5. The SLAE environment variables were exported under names the code does not read.** The
+encoder reads `MLDEX_SLAE_{CKPT,BATCH,NJOBS,CROP_A,CHUNK}` and only those; the script
+exported the `MLDEX_SLAE_*` spellings. The checkpoint went unfound — but the more dangerous
+half is that a run which *did* find it would have silently discarded `CROP_A=0` (cropping is
+broken) and `BATCH=8` (the guard against the e3nn tensor-product OOM). All are now mirrored.
+
+**6. A shard that skipped all its pairs reported DONE.** `--encode-only` exits 0 whether it
+encodes or skips, so all 16 SLAE shards logged `DONE` having produced zero caches. The
+status file said the same. `encode_slae.sbatch` now counts caches before and after and exits
+4 when a shard produces none.
+
+Two further defects in `esmc_layer_sweep.py` itself, both caught by canary runs rather than
+by review: it read a column `y` that `load_dataset` does not return (the target is
+`Norm_Score_1`), and it passed `_esm_c_residues`' **generator** of variable-length `(L_i, d)`
+arrays straight to `np.asarray`, which cannot stack them. Residues are now mean-pooled per
+sequence before stacking.
+
+The sweep array also writes per-library sidecars (`config/esmc_layers.d/<LIB>.json`) merged
+by `hpc/esmc_layer_merge.py`: sixteen array tasks each rewriting one shared JSON is a
+lost-update race in which the last writer wins and most libraries vanish.
+
+**Standing caveat, unchanged.** ESM-C enters the design with a tuned read-out while every
+other language model enters with its conventional one. Pre-registration §3.4 excludes it
+from the separability claim for exactly this reason. Fixing the plumbing makes the tuning
+real and reproducible; it does not make the comparison symmetric.
+
+---
+
+## Sub-sharding regression: worker OOM reported as `ERROR code=1`
+
+`MLDEX_SUBSHARD` (added mid-campaign to rebalance stragglers) splits a shard's scenarios by
+**run id**. That interacts badly with `MLDEX_SHARD_BY=matrix`, which exists precisely so an
+allocation walks **one matrix group at a time** -- the assumption that makes
+`MLDEX_MATRIX_CACHE_MAX=3` safe. Sub-sharded jobs scatter their runs across every matrix the
+parent owned, so workers hold several matrices concurrently; on the wide groups (GB1pairs /
+HIS7 / AAV2 descriptors are ~19 GB each) that exhausts the 120 GB allocation.
+
+23 sub-shards died this way on 2026-08-19, clustered exactly where predicted: **all eight**
+sub-shards of shard 63, four of 68, four of 72, three of 1.
+
+**The failure is invisible in the obvious place.** Slurm marks a job `OUT_OF_MEMORY` only
+when the *batch step* is killed. Here a joblib *worker* is OOM-killed, python raises
+`TerminatedWorkerError`, and `run.sbatch` exits 1 -- so `sacct` shows `FAILED`, and only the
+log reveals `{SIGKILL(-9)}` plus `Detected 1 oom_kill event`. Counting `OUT_OF_MEMORY` states
+undercounted OOM by 4x (6 reported, 29 actual).
+
+Compounding it, `exit 1` is deliberately treated as a real error that does **not**
+auto-continue -- correct, since chaining on a genuine bug would loop forever -- so these 23
+shards stayed dead from 19 Aug rather than restarting. Their work stalled silently while the
+`STATUS.*` files still read `RUNNING_HEALTHY` for shards that no longer existed.
+
+Fix: relaunch sub-shards with `MLDEX_MATRIX_CACHE_MAX=1`. A cache of 3 is not merely useless
+when runs are scattered across matrices -- it is the direct cause of the OOM.
+
+**Lesson for the design:** `SHARD_BY=matrix` and sub-sharding by run id are contradictory
+partitioning strategies. The memory safety of the matrix cache depends on locality that
+sub-sharding destroys. If straggler rebalancing is wanted in future, split by *matrix group*
+(giving each sub-shard a disjoint subset of the parent's matrices) rather than by run id.
+
+---
+
+## Pre-registered deviation: `gaussian_process` dropped from the remaining campaign (2026-08-24)
+
+**Decision:** no further `gaussian_process` scenarios are run. 41,075 of 64,512 GP scenarios
+(63.7%) are already complete and stand as data; the remaining 23,437 (36.3%) are permanently
+absent, by decision, not by attrition. Every other regressor's design is unaffected.
+
+**Reason, stated in advance of looking at what GP's absence would do to any result:**
+`GaussianProcessRegressor` refits by Cholesky decomposition on the training set, O(n^3), every
+cycle, and again on every HPO trial (`hpo_every=5`, >=10 trials/hyperparameter -- both fixed
+by `preregistration.md` §3.3 before launch). Cost grows with the cube of a training set that
+itself grows every cycle. This is a property of the estimator, known in advance, not a
+consequence of GP's observed success rate -- the published 145k-run corpus already measured
+GP at 27.7% of total compute for a 0.406 mean success rate, tied for the worst of nine
+regressors, and that number was known before this decision, not discovered by it.
+
+**Direct evidence it is now disproportionate to the remaining budget.** A real pilot on 180
+AAV2 scenarios (Leipzig `paul` partition, 38 workers, LPT-ordered so the most expensive
+scenarios are drawn first) put 38 of 38 concurrently-running scenarios into the front of the
+queue as `gaussian_process`. All 38 exceeded a 2-hour single-core wall-clock limit; the job
+timed out having completed **zero** of 180 scenarios, having spent 58.7 real CPU-hours. No
+other regressor produced this failure mode in any prior run of the campaign.
+
+**Coverage is not uniform -- it clusters by library, tracking pool size and LPT's cost
+estimate, not anything about the library's science:**
+
+```
+GFP   100.0%   YAP1   98.4%   RASK   96.3%   PHOT   80.9%
+GCN4   73.6%   PARD3  73.4%   PARD3b 69.0%   GB1    62.1%
+GRB2   59.0%   STAB1  58.7%   STAB2  56.9%   PABP   46.6%
+GB1pairs 45.6% BLAT   40.6%   HIS7   30.4%   AAV2   27.5%
+```
+
+Zero `(library, n_start, n_gain, seed)` cells have zero completed GP runs -- every cell keeps
+*some* GP support, so no downstream estimate is undefined, only unevenly precise.
+
+**Worst-case bound on what the missing 36.3% could do**, Table S37's method applied to GP's
+own per-library success proportion (`m/(n+m)`, distribution-free, no assumption about what
+the absent runs would have shown): GFP/YAP1/RASK/PHOT stay under 20 percentage points; the
+five worst -- STAB2 (43.1), GB1pairs (54.4), BLAT (59.4), HIS7 (69.6), **AAV2 (72.5)** -- are
+not footnote-sized the way the original Table S37's four cells were. Full per-library table
+and the marginals it threatens (I², the regressor-vs-representation contrast, per-library
+GEE fits) are in `GP_COVERAGE_ANALYSIS.md`.
+
+**A specific limitation this creates, not previously anticipated:** the published paper's
+calibrated-vs-bootstrap-uncertainty account (`body.tex`, "Acquisition Policy and Target
+Sparsity", `\label{sec:acq}`) uses GP as the reference point for a well-calibrated predictive
+variance, against which the other eight regressors' bootstrap-ensemble variance is shown to
+be under-dispersed, and ties that calibration gap to the greedy-vs-EI deficit at
+$\rho=$`\NcalRho`. Any extension of that comparison to the 16-library corpus now measures
+GP's calibration almost entirely from the cheap, well-covered libraries (GFP/YAP1/RASK/PHOT-
+like) and barely at all from AAV2/HIS7/GB1pairs/BLAT. State this as a limitation on that
+specific comparison if/when it is extended to MLDEx -- do not present it as
+full-corpus GP calibration.
+
+See `preregistration.md` §5 for the formal deviation entry and `GP_COVERAGE_ANALYSIS.md` for
+the complete coverage table, per-library bounds, and reasoning.
+
+---
+
+## Discovered during Leipzig handoff prep: the transferred `envs/mldex` is a broken symlink
+
+`rsync -a` preserves symlinks rather than following them. `mldex/envs/mldex` on TU Dresden was
+itself a symlink (see the earlier entry: the weak `envs/mldex` was renamed to
+`mldex_incomplete_DO_NOT_USE` and `envs/mldex` re-pointed at a separately-verified env located
+at the workspace-root path `envs/fastbench`, not at `mldex/envs/`). The relay transfer copied
+that symlink verbatim. On Leipzig it now reads:
+
+```
+envs/mldex -> /data/horse/ws/rasi995g-ALEX_PROJECT/envs/fastbench
+```
+
+a TU-Dresden-only path. **The actual campaign environment never transferred; the symlink did,
+and it is broken on Leipzig.** This is why the transfer's own checksummed verification step
+(finalize_and_clean.sh) correctly refused to delete the local staging copy -- it caught the
+mismatch and left everything in place rather than deleting on a false success.
+
+**What was actually used for the AAV2 pilot instead:** a fresh conda env (`envs/pilot`), built
+natively on Leipzig from `environment.yml`'s package list rather than transferred. Comparison
+against the pinned versions:
+
+| package | pinned (`environment.yml`) | `envs/pilot` (Leipzig, fresh build) | match? |
+|---|---|---|---|
+| numpy | 2.4.6 | 2.4.6 | yes |
+| scipy | 1.17.1 | 1.17.1 | yes |
+| scikit-learn | 1.9.0 | 1.9.0 | yes |
+| pandas | 3.0.3 | 3.0.5 | no |
+| xgboost | 3.0.2 | 3.2.0 | no |
+| lightgbm | 4.6.0 | 4.7.0 | no |
+| optuna | 4.9.0 | 4.1.0 | no -- older, not newer |
+
+The three most consequential packages for model behaviour (numpy/scipy/sklearn) match
+exactly. `optuna` is the largest drift (4.1 vs 4.9, several minor releases apart) and is the
+one most likely to matter, since it drives HPO trial sampling. **Not yet resolved: whether to
+pin a proper `envs/mldex` on Leipzig from the exact `environment.yml` spec before resuming any
+campaign work, or to accept and document the `envs/pilot` drift.** Do not resume real campaign
+runs on Leipzig against `envs/pilot` without deciding this first -- it was built for a
+diagnostic pilot, not for producing comparable results.
+
+---
+
+## Resolved: `envs/mldex` on Leipzig rebuilt properly, symlink swapped (2026-08-25)
+
+Fixes the broken-symlink gap recorded above. Built fresh, natively on Leipzig, from
+`environment.yml` directly (not transferred, not the "pilot" substitute) --
+`/work2/py61jagu-MLDEX/environment_leipzig.yml`, one deviation from the exact spec:
+
+- **`statsmodels`**: pin removed. `statsmodels==0.14.2`'s conda-forge build available on
+  Leipzig requires `scipy<1.16`, incompatible with pinned `scipy=1.17.1`. Analysis-time
+  dependency only (GEE fits) -- not imported by the sweep. Resolved to `0.14.6`.
+
+Every sweep-critical package matches the pin exactly: numpy 2.4.6, scipy 1.17.1,
+scikit-learn 1.9.0, xgboost 3.0.2, lightgbm 4.6.0, pandas 3.0.3, optuna 4.9.0. `mldex` itself
+imports cleanly through it.
+
+Two things found and fixed along the way, worth recording so they aren't re-debugged blind:
+
+1. **`optuna` appeared to be 4.1.0, not the pinned 4.9.0**, when checked without
+   `PYTHONNOUSERSITE=1`. `conda list` confirmed 4.9.0 was genuinely installed -- the
+   mismatch was a stray `optuna-4.1.0` sitting in `~/.local/lib/python3.11/site-packages`
+   on the Leipzig account, shadowing the conda env at import time. `PYTHONNOUSERSITE=1`
+   (already standard in every `.sbatch` script in this repo) resolves it. Not a real
+   environment defect -- an artifact of testing without the production invocation's own
+   env vars.
+2. **`torch` does not import** -- `libnvJitLink.so.12: cannot open shared object file`, a
+   transitively-missing CUDA 12.1 runtime lib for the `torch==2.5.1+cu121` wheel. **Left
+   unfixed, deliberately**: `paul` has no GPU, and the sweep code path never imports torch
+   (encoding is already complete; the sweep only reads cached `.npy` matrices). Chasing full
+   CUDA compatibility on a GPU-less partition for a package nothing here calls would be
+   effort spent on a dependency that doesn't matter. If this env is ever reused on a GPU
+   partition (`paula`/`clara`) for re-encoding, fix this first -- do not assume it works.
+
+`envs/mldex` on Leipzig is now the real directory (swapped from the broken symlink), verified
+end-to-end: `import mldex, sklearn, xgboost, lightgbm, pandas, optuna` succeeds through it
+with `PYTHONNOUSERSITE=1 PYTHONPATH=.../src`.
+
+---
+
+## 2026-10-08 -- Confirmatory-analysis deviations and campaign close-out
+
+Logged before the confirmatory numbers are quoted anywhere. Each entry: what changed, why, and
+what it does to the pre-registered claim. Code: `tools/mldex_reduce.py`,
+`tools/mldex_final_tables.py`, `tools/mldex_extra_tables.py`,
+`tools/mldex_config_guide.py`, `tools/mldex_final_figures.py`; outputs in
+`results/derived/final/`.
+
+### D1. Runs whose starting set already holds a primary-endpoint target are excluded
+
+The pre-registered seeding (section 3.2) draws uniformly from the library minus variants at or
+above 0.95 of the maximum. It does **not** exclude variants at or above the *primary* threshold
+(the top 0.1 percentile), which for 13 of 16 libraries lies below 0.95 of the maximum. A draw of
+n_start variants therefore contains a primary target with probability 1 - 0.999^n_start: 9.5%
+at n_start = 100, 63% at 1,000. Measured: 29% of non-GP runs (150,505 of 516,068) succeed before
+any model is fitted. The draw is identical across every arm of a scenario, so excluding these runs
+conditions on a pre-treatment variable and removes an attenuation rather than imposing a bias.
+Analysis population: 365,563 eligible runs (243,708 on the guided arms).
+Effect on the claims: none of the pre-registered tests changes direction; absolute success rates
+are not comparable to a population that includes these runs (`T0_start_target_by_nstart.csv`,
+Figure 1c, Figure S3).
+
+### D2. Primary endpoint is read at a matched assay budget, not as the runs terminated
+
+Section 3.1 fixes the top-0.1 percentile as primary but not the budget at which it is read. A
+cycle-defined stopping rule lets batch size alone vary the number of assays spent, so the
+as-terminated endpoint ranks batch sizes by budget. The endpoint used is "primary target reached
+within A acquired assays", A = 100 and 400 (200 and 300 in the budget curves), NaN where an arm
+cannot reach A inside the 40-cycle cap. A continuous endpoint, assays to the primary target capped
+at 400 (RMST), is reported as a sensitivity analysis that does not saturate on easy libraries.
+Runs that stop on the 0.95 target below the primary threshold (GFP, STAB2 only) are right-censored
+and dropped from the denominator.
+
+### D3. Heterogeneity fitted on two scales, CR2 via bias-reduced linearisation
+
+H1 is fitted per library as a GEE with independence working correlation and CR2 standard errors
+(Bell-McCaffrey, as in the four-library study), on the logit scale (pre-registered) and on the
+identity link (risk difference; immune to quasi-complete separation at 98%-success libraries).
+All eight specifications (2 budgets x 2 links x all arms / guided arms) are reported. One fit did
+not converge sanely (PHOT, logit, 400 assays, guided arms: coefficients beyond |15|); it is flagged
+in `T2_gee_fit_diagnostics.csv` and its identity-link counterpart is unaffected.
+
+### D4. ESM-C excluded from every comparison of combinations
+
+Applied as pre-registered (section 3.4) but now implemented everywhere: tie counts, "best
+combination", the recommendation table, the language-model-versus-cheap contrasts and the
+leave-one-library-out transfer exclude `esmc_600m`. It remains a level of the design in H1.
+
+### D5. 14 runs ended in a numerical failure and are absent
+
+`error:LinAlgError` on RASK x Georgiev x linear at n_start = 1,000, no trajectory. Same class as the
+four failures in the four-library study. Complete-case; the bound m/(n+m) is 0.0025 percentage
+points on any marginal.
+
+### D6. gaussian_process excluded from all analyses
+
+Already logged (section 5, 2026-08-24). 41,075 completed GP runs are not analysed; coverage ranges
+from 27.5% (AAV2) to 100% (GFP). The non-GP corpus is 516,068 runs, of which 365,563 are eligible.
+
+### D7. The last 92 runs were resumed with mid-run checkpointing
+
+The final 92 runs (GB1pairs x cheap encodings x SVR) need 50-70 hours each (one SVR cycle costs
+1-3 h on a 536,962-variant pool); no Leipzig partition allows more than 48 h. Two walltime
+settings sized from *completed* runs (10 h and 48 h) killed 211 jobs and wasted ~28,000 CPU-hours
+(survivor bias: the outstanding runs are the slowest by construction). Fix: `run_mlde` now saves
+its full loop state after every cycle (training set, best score, plateau counter, trajectory,
+hyperparameters, RNG state) when `MLDEX_CKPT_DIR` is set, and resumes from it. Verified before
+deployment: a run interrupted twice and resumed across three jobs is **bit-identical** to an
+uninterrupted run (trajectory, per-cycle metrics, outcome) for greedy and EI with ridge, RF, SVR
+and XGBoost. No run in the corpus changed outcome as a result; resumed runs carry
+`resumed_from_cycle` in their audit dict.
+
+### D8. Finding recorded, not a deviation: the plateau rule confounds batch size beyond 100 assays
+
+`n_cancel = 10` idle cycles is 100 assays of patience at batch 10 and 1,000 at batch 100. At 200
+acquired assays 36% of batch-10 runs (40% at 300 and 400) have already stopped without the target,
+against 0% for batches of 50 and 100 (`T5_early_stop.csv`, Figure 3c). Up to 100 acquired assays no
+run can have stopped and batch 10 leads batch 100 by +8.1 percentage points on 16 of 16 libraries.
+Beyond that, the batch-size contrast mixes the information benefit of frequent updates with
+patience. Separating them needs new runs (patience defined in assays); see the open items in
+`manuscript/RESULTS_FOR_WRITING.md`.
+
+### Operational incident (2026-09-24): Leipzig workspace expired
+
+`/work2/py61jagu-MLDEX` expired because it was never extended; every running job crashed at its
+next write. Restored with `ws_restore`, results intact (completed-run count only ever increased).
+Workspace now extended to 2026-11-05 (5 extensions left). Local verified backups:
+`backups/leipzig_20260907`, `_20260925`, `_20260930`.

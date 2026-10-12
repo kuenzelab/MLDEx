@@ -1,42 +1,63 @@
-# Top-level entry points for MLDEx.
-# make test | covariates | select | analysis   (analysis needs an archived run log)
+# MLDEx - Top-level entry points: one target per script in scripts/
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
+SHELL   := /bin/bash
 PY      ?= python3
-DATA    ?= $(CURDIR)/data/libraries
-export MLDEX_DATA_DIR = $(DATA)
-export PYTHONPATH = $(CURDIR)/src
+ROOT    := $(CURDIR)
+export PYTHONPATH = $(ROOT)/src
+export MLDEX_DATA_DIR ?= $(ROOT)/data/libraries
 
-.PHONY: help test covariates select landscape analysis clean
+.PHONY: help install data demo campaign reduce tables figures numbers reproduce \
+        landscape archive test lint clean
+
 help:
-	@echo "test        smoke tests, no cluster and no data required"
-	@echo "covariates  landscape covariates for every library in config/libraries.yaml"
-	@echo "select      the decorrelating library subset + achieved worst |rho|"
-	@echo "landscape   covariates then select"
-	@echo "analysis    the full regenerate-every-number pipeline (needs a run log)"
+	@echo "install     conda environment, editable install, smoke tests"
+	@echo "data        download and verify ProteinGym 1.3, prepare the 16 libraries"
+	@echo "demo        eight campaigns on one library, end to end"
+	@echo "campaign    run a campaign grid (asks first; this is the expensive one)"
+	@echo "reduce      cycle logs -> one row per campaign"
+	@echo "tables      -> every derived table the paper reports"
+	@echo "figures     -> every figure, PDF and 600 dpi PNG"
+	@echo "numbers     -> the LaTeX macros the manuscript cites"
+	@echo "reproduce   reduce, tables, figures"
+	@echo "landscape   landscape covariates and the decorrelating library subset"
+	@echo "archive     assemble the Zenodo deposit"
+	@echo "test        smoke tests; no cluster, no data"
+	@echo "lint        every script carries the canonical header"
 
-test:
-	$(PY) -m pytest -q
+install:   ; bash scripts/00_install.sh
+data:      ; bash scripts/01_get_data.sh
+demo:      ; bash scripts/02_demo.sh
+campaign:  ; bash scripts/03_run_campaign.sh
+reduce:    ; bash scripts/04_reduce.sh
+tables:    ; bash scripts/05_tables.sh
+figures:   ; bash scripts/06_figures.sh
+numbers:   ; bash scripts/07_numbers.sh
+archive:   ; bash scripts/08_build_archive.sh
 
-covariates:
+reproduce: reduce tables figures
+
+# The library selection gate: covariates for all 16 libraries, then the subset that
+# decorrelates them. Runs today on the pinned ProteinGym tables; needs no run log.
+landscape:
 	$(PY) src/mldex/landscape/landscape_covariates.py \
 	    --out tables/landscape_covariates.csv --endpoint percentile
-
-select: covariates
 	$(PY) src/mldex/landscape/select_libraries.py \
 	    --covariate-table tables/landscape_covariates.csv \
 	    --out tables/selected_libraries.csv -k 16 --min-per-assay 0
 
-landscape: select
+test:
+	$(PY) -m pytest -q
 
-# The campaign analysis needs results/derived/*.parquet, which come from a run log. It is a
-# separate target rather than the default because this repository ships no log -- see
-# data/README.md. Four of its stages (05, 06, 12, 15) additionally write into a manuscript
-# tree that is not part of this repository and will fail until one is present; they are
-# carried for provenance and are not in the default chain.
-analysis:
-	$(MAKE) -C src/mldex/analysis tables figures
+lint:
+	$(PY) tools/stamp_headers.py --check
 
 clean:
 	rm -rf .pytest_cache **/__pycache__

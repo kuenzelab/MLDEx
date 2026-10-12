@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+title: "MLDEx: a factorial benchmark of machine-learning-guided directed evolution across protein fitness landscapes"
+message: "If you use this software or the deposited corpus, please cite both the paper and the software."
+type: software
+authors:
+  - family-names: SinhaRoy
+    given-names: Rajarshi
+    affiliation: "Institute for Drug Discovery, Medical Faculty, University of Leipzig"
+  - family-names: Tauber
+    given-names: Alexander
+    affiliation: "Institute for Drug Discovery, Medical Faculty, University of Leipzig"
+  - family-names: Künze
+    given-names: Georg
+    affiliation: "Institute for Drug Discovery, Medical Faculty, University of Leipzig"
+repository-code: "https://github.com/Zadak-H/mldex"
+license: MIT
+version: 1.0.0
+date-released: 2026-10-12
+keywords:
+  - directed evolution
+  - machine learning
+  - protein engineering
+  - protein language models
+  - deep mutational scanning
+  - benchmark
+  - reproducibility
+abstract: >-
+  MLDEx crosses four machine-learning-guided directed evolution design decisions -- how a
+  variant is represented, which regressor is fitted, how the next assay batch is selected,
+  and how large that batch is -- in one balanced factorial across 16 ProteinGym deep
+  mutational scanning landscapes. The unit of analysis is a campaign rather than a
+  prediction, which is what distinguishes it from ProteinGym and FLIP. The released corpus
+  holds 557,143 simulated campaigns.
+preferred-citation:
+  type: article
+  title: "Evaluating the Generalizability of Machine-Learning-Guided Directed Evolution Across Protein Fitness Landscapes"
+  authors:
+    - family-names: SinhaRoy
+      given-names: Rajarshi
+    - family-names: Tauber
+      given-names: Alexander
+    - family-names: Künze
+      given-names: Georg
+  year: 2026

@@ -1,8 +1,13 @@
-# Predict a scenario's wall time, so the runner can schedule longest-first.
-# (library size, regressor, tuning allocation) -> predicted seconds.
+# MLDEx - Per-scenario cost prediction for scheduling
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Per-scenario cost prediction for scheduling.
 
 Only the ORDER matters, not the absolute accuracy: list scheduling needs to know which tasks
@@ -23,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+from functools import lru_cache
 from pathlib import Path
 
 _HERE = Path(__file__).resolve()
@@ -44,6 +50,17 @@ def _table() -> dict:
         except Exception:
             pass
     return _FALLBACK
+
+
+@lru_cache(maxsize=1)
+def _library_sizes() -> dict[str, int]:
+    """Load the canonical MLDEx library sizes used by the scheduler."""
+    try:
+        import yaml
+        cfg = yaml.safe_load((_HERE.parents[3] / "config" / "libraries.yaml").read_text())
+        return {row["name"]: int(row["n_variants"]) for row in cfg["libraries"]}
+    except Exception:
+        return {}
 
 
 def predicted_seconds(model: str, library_size: int, tuning_multiplier: float = 1.0,
@@ -74,7 +91,7 @@ def order_longest_first(scenarios: list, sizes: dict | None = None,
     """
     if os.environ.get("MLDEX_ORDER", "lpt").lower() != "lpt":
         return scenarios
-    sizes = sizes or {}
+    sizes = sizes or _library_sizes()
     multipliers = multipliers or {}
     def key(s):
         return -predicted_seconds(s.get("model", ""),

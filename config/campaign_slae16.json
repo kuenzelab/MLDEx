@@ -1,0 +1,70 @@
+{
+  "_generated_from": "config/{libraries,representations,regressors,factors}.yaml",
+  "_corpus": "MLDEx",
+  "datasets": [
+    "GFP",
+    "YAP1",
+    "RASK",
+    "PHOT",
+    "GB1",
+    "GB1pairs",
+    "PARD3",
+    "PARD3b",
+    "GCN4",
+    "HIS7",
+    "GRB2",
+    "AAV2",
+    "PABP",
+    "STAB1",
+    "STAB2",
+    "BLAT"
+  ],
+  "embeddings": [
+    "slae",
+    "site:slae",
+    "delta:slae"
+  ],
+  "models": [
+    "linear",
+    "ridge",
+    "elastic_net",
+    "svr",
+    "gaussian_process",
+    "rf",
+    "lightgbm",
+    "xgboost",
+    "mlp"
+  ],
+  "n_start": [
+    100,
+    200,
+    500,
+    1000
+  ],
+  "n_gain": [
+    10,
+    20,
+    50,
+    100
+  ],
+  "acquisitions": [
+    "greedy",
+    "ei",
+    "random"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "delta_excl": [
+    999.0
+  ],
+  "start": [
+    "uniform"
+  ],
+  "hpo_every": [
+    5
+  ],
+  "_n_scenarios": 580608
+}

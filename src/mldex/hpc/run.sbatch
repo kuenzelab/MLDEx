@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# ============================================================================
-# MLDEx — CPU sweep on ONE Barnard allocation, per shard, fully hands-off.
+# MLDEx - CPU sweep on ONE Barnard allocation, per shard, fully hands-off
 #
-# Continues by itself until its slice is done; you never resubmit:
-#   graceful      python stops at (walltime - grace), exits 75 -> submits successor
-#   walltime kill USR1 fires 10 min before the limit -> trap submits, then exits
-#   node failure  --requeue reruns THIS job id and resumes
-#   completion    python exits 0 -> no successor, chain stops cleanly
-# Every path is resume-safe: the master CSV is append-only and finished run_ids are
-# skipped, so a requeue never recomputes and never corrupts.
-#
-#   sbatch src/mldex/hpc/run.sbatch      # from the Barnard login node
-#
-# ---------------------------------------------------------------------------
-# EVERY SETTING BELOW WAS PAID FOR. Do not "tidy" one without reading its note.
-# ---------------------------------------------------------------------------
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 #SBATCH --job-name=mldex_sweep
-#SBATCH --account=p_proteome         # p_sdslnmrdata fairshare fell to 0.015 and jobs stopped
-                                     # scheduling; p_proteome (share 0.647) schedules at once.
+#SBATCH --account=p_sdslnmrdata      # Switched BACK on 2026-08-20. p_proteome carried the campaign
+                                     # to 56.6% and ~149k billing units; this account was left in
+                                     # April because its fairshare had fallen to 0.015 and nothing
+                                     # scheduled. It had recovered to 0.167 when last measured
+                                     # (2026-08-17). VERIFY with `sshare -U` before submitting:
+                                     # if it is still depleted, jobs will queue indefinitely
+                                     # rather than fail, which looks identical to a stalled sweep.
 #SBATCH --partition=barnard
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -58,18 +57,18 @@ export TRANSFORMERS_OFFLINE=1
 export MLDEX_DATA_DIR="${MLDEX_DATA_DIR:-$SLURM_SUBMIT_DIR/data/libraries}"
 # --- external assets the four structure/MSA representations need ----------------------
 # Not pip-installable, so they are located by path. preflight reports any that are missing.
-# The FASTBENCH_* spellings are what the feature modules read; both are exported so either
+# The MLDEX_* spellings are what the feature modules read; both are exported so either
 # works and an operator following the old runbook is not silently ignored.
 export MLDEX_PDB_DIR="${MLDEX_PDB_DIR:-$SLURM_SUBMIT_DIR/data/structures}"
 export MLDEX_MSA_DIR="${MLDEX_MSA_DIR:-$SLURM_SUBMIT_DIR/data/msa}"
 export MLDEX_PROSST_DIR="${MLDEX_PROSST_DIR:-$SLURM_SUBMIT_DIR/external/ProSST}"
 export MLDEX_PROTEINMPNN_DIR="${MLDEX_PROTEINMPNN_DIR:-$SLURM_SUBMIT_DIR/external/ProteinMPNN}"
 export MLDEX_FASPR="${MLDEX_FASPR:-$SLURM_SUBMIT_DIR/external/FASPR/FASPR}"
-export FASTBENCH_PDB_DIR="$MLDEX_PDB_DIR"
-export FASTBENCH_MSA_DIR="$MLDEX_MSA_DIR"
-export FASTBENCH_PROSST_DIR="$MLDEX_PROSST_DIR"
-export FASTBENCH_PROTEINMPNN_DIR="$MLDEX_PROTEINMPNN_DIR"
-export FASTBENCH_FASPR="$MLDEX_FASPR"
+export MLDEX_PDB_DIR="$MLDEX_PDB_DIR"
+export MLDEX_MSA_DIR="$MLDEX_MSA_DIR"
+export MLDEX_PROSST_DIR="$MLDEX_PROSST_DIR"
+export MLDEX_PROTEINMPNN_DIR="$MLDEX_PROTEINMPNN_DIR"
+export MLDEX_FASPR="$MLDEX_FASPR"
 
 # --- OOM guard: bound each worker's LRU matrix cache -------------------------
 # Scenarios run grouped by matrix, so a small cache still hits ~100%. This, not the mem
@@ -116,6 +115,12 @@ GRACE_S="${MLDEX_GRACE_S:-1800}"
 if [ -n "${MLDEX_SHARD:-}" ]; then
   SI="${MLDEX_SHARD%/*}"; SK="${MLDEX_SHARD#*/}"
   SHARD_CSV="${OUT%.csv}.shard${SI}of${SK}.csv"
+  # keep the heartbeat/status pointed at the file this job actually writes
+  if [ -n "${MLDEX_SUBSHARD:-}" ]; then
+    SJ="${MLDEX_SUBSHARD%/*}"; SM="${MLDEX_SUBSHARD#*/}"
+    SHARD_CSV="${SHARD_CSV%.csv}.sub${SJ}of${SM}.csv"
+    SI="${SI}sub${SJ}"
+  fi
 else
   SI="-"; SK="-"; SHARD_CSV="$OUT"
 fi
@@ -128,8 +133,14 @@ resubmit_successor() {
   local NEXT
   # Preserve the job NAME so successors of different sweeps stay distinguishable and
   # cancellable by name.
+  # --account explicitly: a running job's account CANNOT be changed (scontrol refuses with
+  # "Job is no longer pending execution"), so migration happens only when a leg chains. The
+  # script directive already does this, but stating it on the command line makes it immune
+  # to an inherited SBATCH_ACCOUNT in the submitting environment, which would silently pin
+  # successors to the old, depleted account forever.
   NEXT=$(sbatch --parsable --job-name="${SLURM_JOB_NAME:-mldex_sweep}" \
-      ${MLDEX_SHARD:+--export=ALL,MLDEX_SHARD="$MLDEX_SHARD"} "$RUN_SCRIPT")
+      --account="${MLDEX_ACCOUNT:-p_sdslnmrdata}" \
+      ${MLDEX_SHARD:+--export=ALL,MLDEX_SHARD="$MLDEX_SHARD"${MLDEX_SUBSHARD:+,MLDEX_SUBSHARD="$MLDEX_SUBSHARD"}} "$RUN_SCRIPT")
   echo "[run] >>> auto-continued: successor job $NEXT (shard ${SI}/${SK}) $(date)"
 }
 on_signal() {
@@ -169,7 +180,7 @@ echo "========================================================================"
 echo "[run] START $(date) host=$(hostname) job=$SLURM_JOB_ID shard=${SI}/${SK}"
 echo "[run] cpus=${SLURM_CPUS_PER_TASK:-?} nproc=${_CORES} workers=${MLDEX_NJOBS}"
 echo "[run] batch=${MLDEX_BATCH_SIZE} order=${MLDEX_ORDER} shard_by=${MLDEX_SHARD_BY}"
-echo "[run] grid=${MLDEX_GRID:-config/campaign_mldeprism16.json}"
+echo "[run] grid=${MLDEX_GRID:-config/campaign_mldex16.json}"
 echo "[run] wall=${WALL_S}s budget=${MLDEX_TIME_BUDGET_S}s csv=$SHARD_CSV"
 echo "========================================================================"
 
@@ -186,11 +197,18 @@ heartbeat() {
 }
 heartbeat & HB_PID=$!
 
+# --shard MUST be forwarded. This script parsed MLDEX_SHARD for its own status file,
+# CSV name, heartbeat and self-chaining, but never passed it to the campaign -- so every
+# allocation ran the FULL 580,608-scenario grid instead of its 1/K slice, and all of them
+# appended to the same results/mldex_master.csv. At SHARDS=80 that is 80x the compute,
+# 80 writers racing on one file, and a heartbeat reporting csv_rows=0 forever because it
+# watches a shard CSV nothing ever creates.
 python -m mldex.hpc.campaign \
     --n-jobs "${MLDEX_NJOBS}" \
     --out "$OUT" \
     --chunk-size "${MLDEX_CHUNK}" \
-    --grid "${MLDEX_GRID:-$SLURM_SUBMIT_DIR/config/campaign_mldeprism16.json}" &
+    ${MLDEX_SHARD:+--shard "$MLDEX_SHARD"} \
+    --grid "${MLDEX_GRID:-$SLURM_SUBMIT_DIR/config/campaign_mldex16.json}" &
 PYPID=$!
 wait "$PYPID"; CODE=$?
 kill "$HB_PID" 2>/dev/null

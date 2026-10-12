@@ -1,0 +1,79 @@
+{
+  "_generated_from": "config/campaign_mldex16.json",
+  "_purpose": "AAV2 real-workload timing pilot on Leipzig paul; GP excluded by deviation",
+  "datasets": [
+    "AAV2"
+  ],
+  "embeddings": [
+    "one_hot",
+    "blosum45",
+    "blosum50",
+    "blosum62",
+    "blosum80",
+    "blosum90",
+    "georgiev",
+    "kidera",
+    "physchem",
+    "esm2_t33_650M",
+    "prot_t5",
+    "prost_t5",
+    "ankh_base",
+    "esmc_600m",
+    "saprot_650m",
+    "prosst",
+    "venus_rem",
+    "esm_if1",
+    "proteinmpnn_probs",
+    "slae",
+    "site:georgiev",
+    "site:prot_t5",
+    "site:esm2_t33_650M",
+    "site:slae",
+    "delta:georgiev",
+    "delta:prot_t5",
+    "delta:esm2_t33_650M",
+    "delta:slae"
+  ],
+  "models": [
+    "linear",
+    "ridge",
+    "elastic_net",
+    "svr",
+    "rf",
+    "lightgbm",
+    "xgboost",
+    "mlp"
+  ],
+  "n_start": [
+    100,
+    200,
+    500,
+    1000
+  ],
+  "n_gain": [
+    10,
+    20,
+    50,
+    100
+  ],
+  "acquisitions": [
+    "greedy",
+    "ei",
+    "random"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "delta_excl": [
+    999.0
+  ],
+  "start": [
+    "uniform"
+  ],
+  "hpo_every": [
+    5
+  ],
+  "_n_scenarios": 32256
+}

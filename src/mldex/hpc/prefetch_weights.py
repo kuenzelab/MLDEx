@@ -1,8 +1,13 @@
-# Pre-download every model weight the campaign's PLM embeddings need, on a login
-# campaign grid -> scheduled runs on the cluster
+# MLDEx - Pre-download every model weight the campaign's PLM embeddings need, on a login
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Pre-download every model weight the campaign's PLM embeddings need, on a login
 node that HAS internet, into the SAME cache dirs the (offline) compute nodes read
 ($HF_HOME, $TORCH_HOME). ZIH compute nodes usually have no outbound network, so
@@ -11,7 +16,7 @@ without this the encode job silently [skip]s the PLMs.
   # from the repo root, env active, HF_HOME/TORCH_HOME set (prefetch_weights.sh does this):
   python -m mldex.hpc.prefetch_weights
 
-It reads the grid ($FASTBENCH_GRID or the default), maps each embedding to its
+It reads the grid ($MLDEX_GRID or the default), maps each embedding to its
 weight source, and fetches only those — HF repos via snapshot_download (no model
 build), fair-esm via esm.pretrained, Ankh via its loader. Descriptors
 (one_hot/georgiev/blosum/physchem/kidera) and proteinmpnn_probs (in-repo weights)
@@ -54,7 +59,7 @@ SDK = {"esmc_600m", "esmc_300m", "esm3_open"}
 
 
 def main():
-    grid_path = os.environ.get("FASTBENCH_GRID") or None
+    grid_path = os.environ.get("MLDEX_GRID") or None
     try:
         from mldex.hpc.campaign import load_grid
         embeddings = load_grid(grid_path)["embeddings"]

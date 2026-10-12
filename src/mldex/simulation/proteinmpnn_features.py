@@ -1,8 +1,13 @@
-# ProteinMPNN structure features for mldex
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - ProteinMPNN structure features for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """ProteinMPNN structure features for mldex.
 
 ProteinMPNN's ``unconditional_probs`` gives, in ONE forward pass over a backbone,
@@ -14,8 +19,8 @@ log-prob matrix depends only on the (shared) WT backbone, it is computed once pe
 dataset and cached, so scoring 167k variants costs one model call, not 167k.
 
 Needs the WT backbone PDB (data/structures/pdb/<dataset>.pdb, from AlphaFold3)
-and a local clone of ProteinMPNN (MIT). Set FASTBENCH_PROTEINMPNN_DIR to override
-the default tools/ProteinMPNN. Dataset is taken from FASTBENCH_DATASET (set by
+and a local clone of ProteinMPNN (MIT). Set MLDEX_PROTEINMPNN_DIR to override
+the default tools/ProteinMPNN. Dataset is taken from MLDEX_DATASET (set by
 data.encode_cached).
 """
 import os
@@ -28,7 +33,7 @@ _LOGP_CACHE = {}
 
 
 def _repo_dir():
-    return os.environ.get("FASTBENCH_PROTEINMPNN_DIR") or os.path.join(
+    return os.environ.get("MLDEX_PROTEINMPNN_DIR") or os.path.join(
         os.path.dirname(os.path.dirname(__file__)), "tools", "ProteinMPNN")
 
 
@@ -41,7 +46,7 @@ def backbone_logp(pdb_path, model_weight="v_48_020.pt", device=None):
         raise RuntimeError(
             f"ProteinMPNN repo not found at {repo}. Clone it: "
             "git clone https://github.com/dauparas/ProteinMPNN tools/ProteinMPNN "
-            "(or set FASTBENCH_PROTEINMPNN_DIR). See src/mldex/EXTRAS.md.")
+            "(or set MLDEX_PROTEINMPNN_DIR). See src/mldex/EXTRAS.md.")
     if repo not in sys.path:
         sys.path.insert(0, repo)
     from protein_mpnn_utils import (parse_PDB, tied_featurize, StructureDatasetPDB,
@@ -72,10 +77,10 @@ def backbone_logp(pdb_path, model_weight="v_48_020.pt", device=None):
 
 def encode(sequences):
     from .structures import pdb_path
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     if not ds or not os.path.exists(pdb_path(ds)):
         raise RuntimeError(
-            "proteinmpnn_probs needs FASTBENCH_DATASET set and a WT backbone PDB at "
+            "proteinmpnn_probs needs MLDEX_DATASET set and a WT backbone PDB at "
             f"data/structures/pdb/<dataset>.pdb (dataset={ds}). "
             "Provision structures via data/structures/organize.py.")
     if ds not in _LOGP_CACHE:

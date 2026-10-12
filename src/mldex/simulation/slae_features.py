@@ -1,8 +1,13 @@
-# SLAE all-atom structure embeddings for mldex
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - SLAE all-atom structure embeddings for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """SLAE all-atom structure embeddings for mldex.
 
 SLAE (Strictly Local All-atom Environment, bioRxiv 2025.10.03.680398,
@@ -25,12 +30,12 @@ Real SLAE API (verified on the cloned repo):
       emb = SLAE.encode(encoder, b)["residue_embedding"]        # (N_res, 128); b.id = code
 
 Env (set by src/mldex/env/setup_slae.sh):
-  FASTBENCH_SLAE_CKPT   checkpoints/autoencoder_pdb.ckpt
-  FASTBENCH_FASPR       compiled FASPR binary
-  FASTBENCH_DATASET     dataset name (set by data.encode_cached) -> WT PDB
-  FASTBENCH_SLAE_CROP_A crop radius (A) around mutations before encoding (0=whole; default 15)
-  FASTBENCH_SLAE_NJOBS  CPU workers for the FASPR step (default: allocated cores)
-  FASTBENCH_SLAE_CHUNK  variants per encode dir (default 128)
+  MLDEX_SLAE_CKPT   checkpoints/autoencoder_pdb.ckpt
+  MLDEX_FASPR       compiled FASPR binary
+  MLDEX_DATASET     dataset name (set by data.encode_cached) -> WT PDB
+  MLDEX_SLAE_CROP_A crop radius (A) around mutations before encoding (0=whole; default 15)
+  MLDEX_SLAE_NJOBS  CPU workers for the FASPR step (default: allocated cores)
+  MLDEX_SLAE_CHUNK  variants per encode dir (default 128)
 
 Runs only in the separate SLAE env; the CPU sweep just reads the cached .npz.
 Any missing piece raises a clear error; the campaign records a skip.
@@ -61,9 +66,9 @@ def _wt_context(ds):
 
 
 def _faspr_bin():
-    b = os.environ.get("FASTBENCH_FASPR")
+    b = os.environ.get("MLDEX_FASPR")
     if not b or not os.path.exists(b):
-        raise RuntimeError("slae needs the FASPR binary via FASTBENCH_FASPR "
+        raise RuntimeError("slae needs the FASPR binary via MLDEX_FASPR "
                            "(built by src/mldex/env/setup_slae.sh).")
     return b
 
@@ -157,9 +162,9 @@ def _load_slae():
         - Concurrent GPU shards torch.load the same 842MB ckpt off Lustre at once;
         - It is transient -> retry a few times with backoff before giving up.
     """
-    ckpt = os.environ.get("FASTBENCH_SLAE_CKPT")
+    ckpt = os.environ.get("MLDEX_SLAE_CKPT")
     if not ckpt or not os.path.exists(ckpt):
-        raise RuntimeError("slae needs FASTBENCH_SLAE_CKPT (autoencoder_pdb.ckpt).")
+        raise RuntimeError("slae needs MLDEX_SLAE_CKPT (autoencoder_pdb.ckpt).")
     if ckpt not in _MODEL:
         import time as _time
         import torch
@@ -199,7 +204,7 @@ def _encode_dir_once(pdb_dir):
 
     Uses ProteinDataset + ProteinDataLoader (PDBDataModule mishandles some inputs
     with a spurious 'file has 0 models' error; ProteinDataset with explicit codes
-    does not). Batches FASTBENCH_SLAE_BATCH (default 16) structures per forward and
+    does not). Batches MLDEX_SLAE_BATCH (default 16) structures per forward and
     splits residue_embedding by `b.residue_batch` (per-residue graph index) + `b.id`.
     The processed_dir (torch-saved .pt graph cache) is REMOVED afterwards — over a
     big library this is called hundreds of times and the dirs would otherwise leak.
@@ -219,7 +224,7 @@ def _encode_dir_once(pdb_dir):
              for p in sorted(glob.glob(os.path.join(pdb_dir, "*.pdb")))]
     if not codes:
         return {}
-    bs = max(1, int(os.environ.get("FASTBENCH_SLAE_BATCH", "16")))
+    bs = max(1, int(os.environ.get("MLDEX_SLAE_BATCH", "16")))
     proc = tempfile.mkdtemp()
     try:
         nj = _njobs()
@@ -272,7 +277,7 @@ def _encode_dir(pdb_dir):
 
 
 def _njobs():
-    n = os.environ.get("FASTBENCH_SLAE_NJOBS")
+    n = os.environ.get("MLDEX_SLAE_NJOBS")
     if n:
         return int(n)
     try:
@@ -298,12 +303,12 @@ def slae_residues(sequences):
           properly.
     """
     from joblib import Parallel, delayed
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     if not ds:
-        raise RuntimeError("slae needs FASTBENCH_DATASET (set by data.encode_cached).")
+        raise RuntimeError("slae needs MLDEX_DATASET (set by data.encode_cached).")
     wt_pdb, wt_seq = _wt_context(ds)
-    crop_a = float(os.environ.get("FASTBENCH_SLAE_CROP_A", "0") or 0)
-    chunk = int(os.environ.get("FASTBENCH_SLAE_CHUNK", "128"))
+    crop_a = float(os.environ.get("MLDEX_SLAE_CROP_A", "0") or 0)
+    chunk = int(os.environ.get("MLDEX_SLAE_CHUNK", "128"))
     wt_ca = _ca_coords(wt_pdb) if crop_a > 0 else None
 
     with tempfile.TemporaryDirectory() as wtd:

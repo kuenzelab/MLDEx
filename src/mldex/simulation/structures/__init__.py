@@ -1,8 +1,13 @@
-# Resolve per-library structure and MSA paths for the structure-based representations.
-# dataset name -> data/structures/<NAME>.pdb (and .a3m for the MSA encoders).
+# MLDEx - Where the structure encoders look for their inputs
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Where the structure encoders look for their inputs.
 
 Only the path logic lives in the package; the structures themselves live under `data/`,
@@ -12,7 +17,7 @@ Paths default to the repository's `data/structures`, flat, one file per library 
 the library rather than after its ProteinGym accession -- `GB1.pdb`, not
 `SPG1_STRSG_Wu_2016.pdb` -- because every other config key in this project is the short name.
 
-Override with MLDEX_PDB_DIR / MLDEX_MSA_DIR; the legacy FASTBENCH_* spellings are still
+Override with MLDEX_PDB_DIR / MLDEX_MSA_DIR; the legacy MLDEX_* spellings are still
 honoured, since the predecessor's runbooks export those.
 """
 import os
@@ -22,7 +27,7 @@ _REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 
 def _dir(name: str, default: str) -> str:
     return os.environ.get(f"MLDEX_{name}",
-                          os.environ.get(f"FASTBENCH_{name}", default))
+                          os.environ.get(f"MLDEX_{name}", default))
 
 
 PDB_DIR = _dir("PDB_DIR", os.path.join(_REPO, "data", "structures"))

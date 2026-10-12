@@ -1,15 +1,20 @@
-# The run log and every large artefact live on Zenodo, not in git.
-# data/ carries a pointer file only; see data/README.md.
+# Nothing large is tracked. The run log, the derived tables and the figures live on Zenodo;
+# the libraries come from ProteinGym. data/ carries a pointer file only -- see data/README.md.
+
 *.csv
 *.parquet
 *.npy
 *.npz
 *.zip
+*.tar.gz
 *.pt
 *.safetensors
 *.log
 *.pdf
+
+# The configuration IS the design, so it is tracked even though some of it is CSV and JSON.
 !config/*.csv
+!config/*.json
 
 data/**
 !data/README.md
@@ -21,6 +26,11 @@ figures/*
 tables/*
 !tables/.gitkeep
 
+# The manuscript is a separate artefact; its sources and its 150 MB of figure history do not
+# belong in the code repository. The built PDFs are deposited on Zenodo.
+manuscript/
+backups/
+
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -29,7 +39,6 @@ build/
 dist/
 *.egg-info/
 .venv/
-
-.pytest_cache/
-
 envs/
+
+.DS_Store

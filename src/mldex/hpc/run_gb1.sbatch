@@ -1,18 +1,14 @@
 #!/usr/bin/env bash
-# ============================================================================
-# GB1 robustness arm — one Barnard node, self-chaining, abort-gated.
+# MLDEx - GB1 robustness arm — one Barnard node, self-chaining, abort-gated
 #
-# GB1 is NOT a fifth heterogeneity estimate. It has no ddG, so its population is
-# constructed by a different rule than the four benchmark libraries (unfiltered,
-# uniform seeding) and cannot enter a between-library variance component. It is a
-# ROBUSTNESS ARM: it asks whether the convention-dependence and the batch crossover
-# survive a change in preprocessing, not merely a change in landscape.
-#
-#   sbatch src/mldex/hpc/run_gb1.sbatch      # from a Barnard login node
-#
-# Preconditions are enforced, not assumed: the job aborts before any campaign if the
-# staged GB1.csv is not byte-identical to the pilot's, or if the starting draw moved.
-# ----------------------------------------------------------------------------
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 #SBATCH --job-name=mldex_gb1
 #SBATCH --account=p_proteome
 #SBATCH --partition=barnard
@@ -45,7 +41,7 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 GRID=src/mldex/hpc/campaign_gb1.json
-OUT=results/fastbench_gb1.csv
+OUT=results/mldex_gb1.csv
 # Without a time budget the campaign runs to completion and never returns 75, so the
 # chain below is dead code and Slurm kills the job at the wall instead -- recoverable
 # via --requeue, but it discards the chunk in flight. Stop 15 min early and hand off.

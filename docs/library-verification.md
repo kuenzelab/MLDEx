@@ -1,4 +1,4 @@
-# Library verification — `MLDEprism-16`
+# Library verification — `MLDEx`
 
 Checked against the **live ProteinGym reference catalogue**
 (`OATML-Markslab/ProteinGym`, `reference_files/DMS_substitutions.csv`, 217 substitution
@@ -92,6 +92,6 @@ achieved worst-|ρ| once the archive is downloaded, and it goes into
 1. Download `DMS_ProteinGym_substitutions.zip` (release 1.3) → record retrieval date + MD5.
 2. Run `landscape_covariates` over the 16, then `select_libraries`, and record the achieved
    worst-|ρ|.
-3. Confirm the naming: **is `MLDEprism` a rename of the project, or the name of this library
+3. Confirm the naming: **is `MLDEx` a rename of the project, or the name of this library
    set?** Treated here as the set name; the project remains `MLDEx`. Not assumed either way.
 4. Decide whether the six absent combinatorial landscapes are ingested from primary sources.

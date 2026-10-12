@@ -1,8 +1,13 @@
-# Laptop smoke test: simulate -> log -> analyse -> regenerate one table, no cluster.
-# A tiny synthetic library -> a run log -> one covariate table; must pass before any launch.
+# MLDEx - End-to-end smoke test for MLDEx
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """End-to-end smoke test for MLDEx.
 
 Covers the path a campaign actually takes -- build a library, run the loop, write a log,
@@ -272,6 +277,11 @@ def test_longest_processing_time_ordering():
     got = [s["model"] for s in order_longest_first(sc)]
     assert got[0] in ("rf", "xgboost", "gaussian_process"), got
     assert got[-1] == "linear", got
+    same_model = [
+        {"dataset": "GCN4", "embedding": "e", "model": "ridge"},
+        {"dataset": "GB1pairs", "embedding": "e", "model": "ridge"},
+    ]
+    assert order_longest_first(same_model)[0]["dataset"] == "GB1pairs"
     os.environ["MLDEX_ORDER"] = "grid"
     try:
         assert [s["model"] for s in order_longest_first(sc)] == [s["model"] for s in sc]
@@ -279,12 +289,42 @@ def test_longest_processing_time_ordering():
         os.environ.pop("MLDEX_ORDER", None)
 
 
+def test_completed_run_index_unions_historical_and_current_outputs(tmp_path, monkeypatch):
+    """A reshaped campaign must skip every run completed by old parent/subshards."""
+    from mldex.simulation.runner import _completed_run_ids
+
+    historical = tmp_path / "completed.csv"
+    current = tmp_path / "current.csv"
+    pd.DataFrame({"run_id": ["old-a", "old-b"]}).to_csv(historical, index=False)
+    pd.DataFrame({"run_id": ["new-a", "old-b"]}).to_csv(current, index=False)
+    monkeypatch.setenv("MLDEX_DONE_FILE", str(historical))
+
+    assert _completed_run_ids(str(current)) == {"old-a", "old-b", "new-a"}
+
+
+def test_matrix_shard_manifest_is_stable_and_validated(tmp_path, monkeypatch):
+    """Frozen matrix assignments must override hashing and reject a mismatched K."""
+    import json
+    from mldex.simulation.runner import _in_shard
+
+    manifest = tmp_path / "shards.json"
+    manifest.write_text(json.dumps({"k": 2, "assignments": {"AAV2|one_hot": 1}}))
+    monkeypatch.setenv("MLDEX_SHARD_BY", "matrix")
+    monkeypatch.setenv("MLDEX_SHARD_MANIFEST", str(manifest))
+    scenario = {"dataset": "AAV2", "embedding": "one_hot"}
+
+    assert _in_shard("irrelevant", (1, 2), scenario)
+    assert not _in_shard("irrelevant", (0, 2), scenario)
+    with pytest.raises(ValueError, match="manifest has k=2"):
+        _in_shard("irrelevant", (1, 3), scenario)
+
+
 def test_campaign_grid_matches_config_and_prereg():
     """The launch grid must be the 16-library study, and must obey the seeding rule."""
     import json
     import yaml
     root = Path(__file__).resolve().parents[1]
-    p = root / "config" / "campaign_mldeprism16.json"
+    p = root / "config" / "campaign_mldex16.json"
     if not p.exists():
         pytest.skip("grid not generated; run tools/build_campaign_grid.py")
     g = json.loads(p.read_text())
@@ -308,7 +348,7 @@ def test_sbatch_carries_the_measured_settings():
     s = (root / "src" / "mldex" / "hpc" / "run.sbatch").read_text()
     for needle in ("MLDEX_BATCH_SIZE:-1", "MLDEX_ORDER:-lpt", "MLDEX_SHARD_BY:-matrix",
                    "MLDEX_MATRIX_CACHE_MAX:-3", "OMP_NUM_THREADS:-1",
-                   "cpus-per-task=24", "campaign_mldeprism16.json"):
+                   "cpus-per-task=24", "campaign_mldex16.json"):
         assert needle in s, f"run.sbatch lost: {needle}"
 
 

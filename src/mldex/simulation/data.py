@@ -1,8 +1,13 @@
-# Dataset loading, normalization, and the library-level encoding CACHE
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Dataset loading, normalization, and the library-level encoding CACHE
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Dataset loading, normalization, and the library-level encoding CACHE.
 
 The cache is the main speedup: each (dataset, embedding) library is encoded once
@@ -25,7 +30,7 @@ DATA_DIR = os.environ.get("MLDEX_DATA_DIR", os.path.join(REPO_ROOT, "data", "lib
 # hundreds of GB for this grid -- and the default put it inside src/, where it would be
 # picked up by an editable install, an rsync of the source tree, and any packaging step.
 CACHE_DIR = (os.environ.get("MLDEX_CACHE_DIR")
-             or os.environ.get("FASTBENCH_CACHE_DIR")
+             or os.environ.get("MLDEX_CACHE_DIR")
              or os.path.join(REPO_ROOT, "cache"))
 
 
@@ -109,7 +114,7 @@ def encode_cached(name, embedding, force=False, verbose=True):
     if verbose:
         print(f"[encode] {name}/{embedding}: {len(df)} variants (|seq|={len(df['seq'].iloc[0])}) ...",
               flush=True)
-    os.environ["FASTBENCH_DATASET"] = name
+    os.environ["MLDEX_DATASET"] = name
     X = np.asarray(_encoder(embedding)(list(df["seq"])), dtype=np.float32)
     ids = df["mutant"].tolist()
     y = df["Norm_Score_1"].to_numpy(np.float32)

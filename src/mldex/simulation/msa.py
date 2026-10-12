@@ -1,11 +1,16 @@
-# Generate per-protein MSAs for the evolutionary embeddings (MSA-Transformer,
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Generate per-protein MSAs for the evolutionary embeddings (MSA-Transformer,
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Generate per-protein MSAs for the evolutionary embeddings (MSA-Transformer,
 Tranception/retrieval) without a local sequence database, via the public
-ColabFold MMseqs2 API. Output: <FASTBENCH_MSA_DIR>/<dataset>.a3m.
+ColabFold MMseqs2 API. Output: <MLDEX_MSA_DIR>/<dataset>.a3m.
 
 Network + CPU only (no GPU). Writes to NVME by default to avoid the full root disk.
 """

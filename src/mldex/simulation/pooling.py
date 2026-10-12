@@ -1,8 +1,13 @@
-# Mutation-site and WT-delta pooling — variant features focused on the mutations
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Mutation-site and WT-delta pooling — variant features focused on the mutations
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Mutation-site and WT-delta pooling — variant features focused on the mutations.
 
 Mean-pooling a PLM over the whole protein dilutes the signal that actually
@@ -52,14 +57,14 @@ def wt_consensus(sequences, sample=5000):
 def reference_wt(sequences):
     """Authoritative WT for the library.
 
-    Prefers the dataset's stored WT sequence (via FASTBENCH_DATASET, set by
+    Prefers the dataset's stored WT sequence (via MLDEX_DATASET, set by
     data.encode_cached) because per-column consensus mislabels heavily-mutated
     positions — e.g. PHOT pos 27 and YAP1 pos 9/38 are mutated so often that the
     mutant residue is the plurality. Falls back to the consensus when no stored WT
     is available or its length does not match the library.
     """
     L = len(sequences[0])
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     if ds:
         try:
             from .msa import wt_sequence

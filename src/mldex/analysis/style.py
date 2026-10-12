@@ -1,8 +1,13 @@
-# Shared plotting style and project-wide constants for the BIB submission package
-# results/derived + results/tables -> tables, figures and numbers.json
+# MLDEx - Shared plotting style and project-wide constants for the BIB submission package
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Shared plotting style and project-wide constants for the BIB submission package.
 
 Every figure script imports from here so that the whole paper is one visual system.
@@ -57,6 +62,7 @@ Notes:
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import matplotlib as mpl
@@ -71,9 +77,20 @@ EXTRA_CSVS = [ROOT / "mldex" / "results" / "mldex_esmc.csv",
 DERIVED = ROOT / "results" / "derived"
 TABLES = ROOT / "results" / "tables"
 NUMBERS_JSON = ROOT / "results" / "numbers.json"
-FIG_MAIN = ROOT / "manuscript" / "paper" / "figures"
-FIG_SI = ROOT / "manuscript" / "supplementary" / "figures"
-TAB_SI = ROOT / "manuscript" / "supplementary" / "tables"
+# Figures land next to the manuscript when a manuscript tree is present and in the
+# repository's own figures/ otherwise, so a fresh clone that carries no manuscript still
+# builds every figure. MLDEX_FIG_DIR overrides both.
+_FIG_ROOT = os.environ.get("MLDEX_FIG_DIR")
+if _FIG_ROOT:
+    FIG_MAIN, FIG_SI = Path(_FIG_ROOT) / "main", Path(_FIG_ROOT) / "si"
+    TAB_SI = Path(_FIG_ROOT) / "si_tables"
+elif (ROOT / "manuscript" / "paper").is_dir():
+    FIG_MAIN = ROOT / "manuscript" / "paper" / "figures"
+    FIG_SI = ROOT / "manuscript" / "supplementary" / "figures"
+    TAB_SI = ROOT / "manuscript" / "supplementary" / "tables"
+else:
+    FIG_MAIN, FIG_SI = ROOT / "figures" / "main", ROOT / "figures" / "si"
+    TAB_SI = ROOT / "figures" / "si_tables"
 
 RUNS_PARQUET = DERIVED / "runs.parquet"
 CYCLES_PARQUET = DERIVED / "cycles.parquet"

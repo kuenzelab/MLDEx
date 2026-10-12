@@ -1,35 +1,12 @@
-# The primary MLDEx environment: campaign sweep + every representation except ESM-C.
-# conda env create -f environment.yml -p ./envs/mldex   ->  26 of 28 representations
+# MLDEx - The primary environment: campaign sweep + every representation except ESM-C
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
-#
-# ---------------------------------------------------------------------------------------
-# THESE VERSIONS ARE THE ONES THAT DEMONSTRABLY LOAD ALL 26 REPRESENTATIONS ON CAPELLA.
-# They were read out of a working environment, not chosen. Do not "modernise" a pin without
-# re-running `python -m mldex.hpc.preflight` and getting PREFLIGHT OK.
-# ---------------------------------------------------------------------------------------
-#
-# WHY ESM-C IS NOT HERE. fair-esm and EvolutionaryScale's SDK BOTH install a top-level
-# module named `esm`; they cannot coexist in one environment. ESM-C therefore lives in
-# environment-esmc.yml and is used only to ENCODE. Once its embeddings are cached to disk
-# the sweep reads them like any other cache and never imports the SDK, so a single sweep
-# environment still covers all 28 levels of the design.
-#
-# torch and torch_scatter are a matched pair: torch-scatter 2.1.2+pt25cu121 is compiled
-# against torch 2.5.1+cu121 and dies with `undefined symbol` against any other build. This
-# is what silently disables esm_if1.
-#
-# transformers is pinned BELOW 4.57. From 4.57 a CVE guard (check_torch_load_is_safe)
-# refuses torch.load of `.bin` checkpoints while torch < 2.6, which breaks every .bin-only
-# model -- prost_t5, prot_t5, saprot, ankh -- and the workaround is either converting
-# caches to safetensors or monkeypatching the guard. Pinning below it avoids both.
-#
-# NOTE ON COMPARABILITY: these are NOT the versions of the published corpus (scikit-learn
-# 1.5.1, numpy 1.26.4, xgboost 2.1.1). xgboost in particular crosses a major version. The
-# expansion is already not run-for-run comparable with that corpus (different seeding, no
-# prefilter -- preregistration.md 3.2), so this changes nothing that was comparable; it is
-# recorded here so nobody has to discover it from a diff.
 
 name: mldex
 

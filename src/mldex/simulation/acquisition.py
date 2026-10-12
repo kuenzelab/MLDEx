@@ -1,8 +1,13 @@
-# Acquisition registry — selects the n_gain candidates to reveal each cycle
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Acquisition registry — selects the n_gain candidates to reveal each cycle
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Acquisition registry — selects the n_gain candidates to reveal each cycle.
 
 Each entry is ``select(n_gain, mean, std, y_best, X_pool, rng) -> list[int]``
@@ -94,7 +99,10 @@ def _greedy_diverse(n_gain, mean, std, y_best, X_pool, rng, pool_factor=5):
     shortlist = _topk(mean, min(len(mean), n_gain * pool_factor))
     if X_pool is None or len(shortlist) <= n_gain:
         return shortlist[:n_gain]
-    X = np.asarray(X_pool)[shortlist]
+    # Index FIRST, then materialise. X_pool may be a lazy _PoolView over a memmap, where
+    # np.asarray(X_pool) would defeat the point and pull every pooled row into RAM; the
+    # shortlist is n_gain * pool_factor rows, so this stays small either way.
+    X = np.asarray(X_pool[shortlist])
     chosen = [0]
     while len(chosen) < min(n_gain, len(shortlist)):
         d = np.min(np.linalg.norm(X[:, None, :] - X[chosen][None, :, :], axis=2), axis=1)

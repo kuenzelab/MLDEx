@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# The three reviewer-requested arms, run back to back on the workstation under the
-# thermal guard. Each is an INTERNAL contrast -- the comparison lives entirely inside
-# its own CSV -- so the environment only has to be consistent within an arm, not
-# identical to the HPC corpus. The interpreter is pinned explicitly because a previous
-# run silently used a different conda base and lost 288 runs to a missing regressor.
+# MLDEx - The three reviewer-requested arms, run back to back on the workstation under the
 #
-#   D1  campaign_rev_acq.json    greedy | ei | eps_greedy       4 libraries
-#   D2  campaign_rev_phot.json   delta_excl 0.5 | 999           PHOT, filtered vs not
-#   C2  campaign_rev_yap1.json   start ddg | ddg_stable         YAP1 seed-pool sort
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -20,14 +21,14 @@ mkdir -p "$LOGDIR"
 # above its threshold continuously and the campaign spent 83.5% of its wall-clock
 # suspended. Raise this only together with a measurement of the steady-state temperature.
 NJOBS="${NJOBS:-12}"
-export FASTBENCH_MATRIX_CACHE_MAX=1
+export MLDEX_MATRIX_CACHE_MAX=1
 # One task per dispatch. The default of 8 hands a worker eight scenarios at a
 # time, and joblib pre-dispatches the whole remaining queue that way, so once the
 # tail is reached the workers that finish get nothing more while a couple grind
 # through batches containing a slow SVR run. Measured: 2 of 10 workers busy and
 # 19% of the available core-hours used. The runner documents this knob for exactly
 # this case -- run costs here span 0.2 s (YAP1 ridge) to 280 s (PHOT SVR).
-export FASTBENCH_BATCH_SIZE=1     # PHOT descriptor matrices are large; 1 is enough
+export MLDEX_BATCH_SIZE=1     # PHOT descriptor matrices are large; 1 is enough
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 export THERMAL_LOG="${LOGDIR}/thermal.log"
 

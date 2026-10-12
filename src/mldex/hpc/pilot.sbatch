@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-# Pilot timing on a Capella node (GPU for prost_t5 encode; CPU for the timed runs).
-#   MLDEX_CONDA_ENV=/data/horse/ws/rasi995g-ALEX_PROJECT/envs/mldex sbatch src/mldex/hpc/pilot.sbatch
+# MLDEx - Pilot timing on a Capella node (GPU for prost_t5 encode; CPU for the timed runs)
+#
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 #SBATCH --job-name=mldex_pilot
 #SBATCH --account=p_sdslnmrdata
 ##SBATCH --mail-user=rasi995g@mailbox.tu-dresden.de   # TODO: your address, then uncomment

@@ -1,6 +1,6 @@
 {
   "_generated_from": "config/{libraries,representations,regressors,factors}.yaml",
-  "_corpus": "MLDEprism-16",
+  "_corpus": "MLDEx",
   "datasets": [
     "GFP",
     "YAP1",

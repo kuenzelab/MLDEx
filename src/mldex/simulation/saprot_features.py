@@ -1,8 +1,13 @@
-# SaProt structure-aware embeddings for mldex
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - SaProt structure-aware embeddings for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """SaProt structure-aware embeddings for mldex.
 
 SaProt tokens combine each residue's amino acid with its Foldseek 3Di structural
@@ -12,7 +17,7 @@ AAs with the WT 3Di and mean-pool SaProt's per-residue hidden states -> (n, d).
 
 Needs: the ``foldseek`` binary (to derive 3Di from the PDB), ``transformers`` +
 the HF SaProt weights, and the WT PDB (structures/pdb/<dataset>.pdb). Dataset comes
-from FASTBENCH_DATASET (set by data.encode_cached). Any missing piece raises a
+from MLDEX_DATASET (set by data.encode_cached). Any missing piece raises a
 clear error; the campaign records it as a skip and continues.
 """
 import os
@@ -79,10 +84,10 @@ def make_encoder(name):
     def encode(sequences):
         import torch
         from .structures import pdb_path
-        ds = os.environ.get("FASTBENCH_DATASET")
+        ds = os.environ.get("MLDEX_DATASET")
         if not ds or not os.path.exists(pdb_path(ds)):
             raise RuntimeError(
-                f"{name} needs FASTBENCH_DATASET + WT PDB at structures/pdb/<ds>.pdb "
+                f"{name} needs MLDEX_DATASET + WT PDB at structures/pdb/<ds>.pdb "
                 f"(dataset={ds}).")
         if ds not in _3DI_CACHE:
             _, struc = foldseek_3di(pdb_path(ds))

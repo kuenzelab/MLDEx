@@ -1,116 +1,128 @@
 # MLDEx
 
-A factorial benchmark of **machine-learning-guided directed evolution (MLDE) configuration
-decisions**, run as multi-round campaigns across deep mutational scanning libraries.
+A factorial benchmark of **machine-learning-guided directed evolution (MLDE)**, measured in
+campaigns rather than predictions.
 
-Four decisions are crossed in one balanced design — how a variant is **represented**, which
-**regressor** is fitted, how the next **assay batch** is selected, and how **large** that
-batch is — so that the return on an experimental decision is measured against the return on
-a modelling one within a single study. The unit of analysis is a *campaign*, not a
-prediction, which is what distinguishes this from ProteinGym and FLIP.
+Four design decisions are crossed in one balanced block across 16 deep mutational scanning
+landscapes — how a variant is **represented** (28 levels), which **regressor** is fitted (9),
+how the next assay batch is **selected** (3), and how **large** that batch is (4) — so that
+the return on an experimental decision is measured against the return on a modelling one
+inside a single study. The unit of analysis is a *campaign*: one simulated directed-evolution
+experiment, run to success, plateau or a 40-cycle cap. The released corpus holds **557,143**
+of them.
 
----
-
-## Scope: what is established, and what is being attempted
-
-**Floor — established on four libraries (`MLDEx-145k`, 145,148 campaigns).**
-
-- Which configuration decision dominates is a property of the **library**, not of MLDE.
-- **Target density does not explain it.** Under a random null arm, difficulty tracks density
-  exactly; under the guided policies it does not — YAP1 holds 2 post-filter targets to GFP's
-  78 and is the easier library.
-- The **batch-size effect reverses with the assay budget**: the smallest batch leads by
-  4.1 pp at 100 acquired assays and trails by 10.0 pp at 400, crossing on every library.
-- **The leading representation–regressor combinations are not separable** at this design's
-  resolution of 14.2 pp, across a 180-fold spread in compute. Differences below that bound
-  are not ruled out.
-
-**Ceiling — an exploratory pilot, not a gate.** That some property of the landscape,
-*measurable before a campaign*, predicts which decision to prioritise. Reported as
-exploratory whatever it returns; no claim in the abstract rests on it.
-
-In the four-library corpus every candidate covariate was collinear — epistasis with library
-size at Spearman **+0.80**, epistasis with navigability at +1.00 — so the model was
-unidentifiable, and sixteen libraries would not fix that unless chosen *against* the
-collinearity. The expansion set `MLDEprism-16` was chosen that way, and it worked:
-**epistasis vs size is now −0.10**, with an achieved **worst pairwise |ρ| of 0.567**
-(epistasis vs local optima). The libraries that break it are the ones that are *small and
-combinatorial* — ParD/ParE, GCN4, the stability domains — which the pilot had none of.
-See `docs/library_verification.md` and `preregistration.md` §1.
+That is the difference from ProteinGym and FLIP, which score a model on held-out variants. A
+configuration can rank beautifully and still find nothing.
 
 ---
-
-## Layout
-
-```
-mldex/
-├── config/              factors, representations, regressors, the 16-library set
-├── src/mldex/
-│   ├── simulation/      campaign engine — seeded, stable-sorted
-│   ├── landscape/       landscape covariates + the decorrelating library selector
-│   ├── analysis/        the regenerate-every-number pipeline
-│   └── hpc/             cluster campaign runner
-├── data/                POINTER ONLY — see data/README.md; nothing here is tracked
-├── tables/  figures/    generated outputs
-├── tests/               smoke tests that run without a cluster
-└── archive/             one-off scripts kept for traceability, not maintained
-```
 
 ## Install
 
 ```bash
-conda env create -f environment.yml     # one locked environment for the whole expansion
+git clone https://github.com/Zadak-H/mldex.git
+cd mldex
+bash scripts/00_install.sh      # conda env, editable install, smoke tests
 conda activate mldex
-pip install -e .
-pytest                                  # must pass before any cluster launch
 ```
 
-## Running it
+Python 3.11+. Details and the second (ESM-C) environment: [docs/01-installation.md](docs/01-installation.md).
+
+## Five-minute tutorial
 
 ```bash
-make test          # smoke tests: no cluster, no data
-make landscape     # covariates for all 16 libraries + the achieved worst |rho|
-make analysis      # the full regenerate-every-number pipeline (needs an archived run log)
+bash scripts/01_get_data.sh     # ProteinGym 1.3, checksummed, 16 libraries prepared
+bash scripts/02_demo.sh         # eight campaigns on YAP1, end to end
 ```
 
-`make landscape` runs today on the pinned ProteinGym 1.3 tables. `make analysis` needs
-`results/derived/*.parquet` from a run log — fetch it first, see `data/README.md`. Four of
-its stages also write into a manuscript tree that is not part of this repository; they are
-carried for provenance and are not in the default chain.
+```
+[campaign] 8 scenarios, 8 remaining (0 done)
+[encode] YAP1/one_hot: 10075 variants (|seq|=504) ...
+[campaign] COMPLETE
 
-## Reproducibility — read this before comparing to the published corpus
+=== success ratio by acquisition ===
+greedy    1.0
+random    0.0
+```
 
-**The simulation in this repository is seeded and reproducible. The published corpus was
-not.**
+Eight campaigns, one library, two representations, two regressors — the whole pipeline at a
+scale you can watch. Nothing in it is a result; see [docs/02-quickstart.md](docs/02-quickstart.md).
 
-`MLDEx-145k` set no global random seed, and its starting-set draw used a non-stable sort over
-a ΔΔG column that is a placeholder zero for most variants — so which variants seeded a
-campaign depended on the numpy build. Re-running the released selection on a different build
-reproduced 2 of 54 (library, n_start, seed) cells. For that corpus the **archived log, not
-the code, is the primary artefact**, and each run records the identity of its starting set so
-a run can be reproduced by identity rather than by seed.
+## Reproduce the paper
 
-In this repository a run is a function of `(config, seed)`: `global_seed` in
-`config/factors.yaml`, a stable sort in the seed pool, and a smoke test that asserts both.
-The legacy behaviour remains reachable as `start="ddg_unstable"` **only** for reproducing the
-published corpus.
+Every table and figure is a deterministic function of the archived run log — no cluster, no
+GPU. Fetch the log from Zenodo, unpack it into `results/analysis_input/`, then:
 
-Cost of the change, measured on YAP1 over 1,152 paired runs: overall success −2.1 pp
-(95% CI −6.6 to +2.3), greedy −8.3 pp (−14.2 to −2.4). Details in `CHANGES.md`.
+```bash
+make reproduce
+```
+
+Verified: 86 of the 87 derived tables come back byte for byte (the 87th differs in the
+sixteenth significant digit of one confidence bound), and all 21 figures pixel for pixel
+within one environment. See [docs/11-reproducing-the-paper.md](docs/11-reproducing-the-paper.md).
+
+To run a campaign of your own instead, start at
+[docs/06-running-campaigns.md](docs/06-running-campaigns.md) — and read the cost section
+first: the published campaign took about 650,000 CPU-hours.
+
+## Commands
+
+| | |
+|---|---|
+| `make install` | environment, package, tests |
+| `make data` | download and prepare the libraries |
+| `make demo` | the eight-campaign demo |
+| `make reduce` | cycle logs → one row per campaign |
+| `make tables` | → every derived table |
+| `make figures` | → every figure, PDF and 600 dpi PNG |
+| `make reproduce` | reduce, tables, figures |
+| `make archive` | assemble the Zenodo deposit |
+| `make test` | smoke tests |
+
+Every target is a one-line wrapper around the matching script in `scripts/`.
+
+## What the benchmark found
+
+- **Guidance helps, modestly and conditionally.** Charged in *total* assays, 2.2× over random
+  screening at an initial set of 100, and 1.1× at 1,000.
+- **A label-free zero-shot ranking matches guided campaigns** at equal total budget, and beats
+  them at small budgets — an indictment of uniform seeding, not of MLDE.
+- **Configuration choice does not transfer.** Picking the best configuration on 15 landscapes
+  costs 12.1 pp on the 16th, and no selection rule repairs it.
+- **Budget-level rules do transfer.** The batch-size effect reverses with the assay budget on
+  every landscape, crossing at ~224 acquired assays.
+- Among the leading combinations, **cost separates them and success does not**: a 180-fold
+  spread in compute across 1.3 pp of success.
+
+With the numbers and their sources: [docs/12-results.md](docs/12-results.md).
+
+## Documentation
+
+[docs/](docs/) is the reference — installation, data, design, configuration, running
+campaigns, HPC, analysis, statistics, figures, reproduction, repository map, troubleshooting,
+and the Zenodo deposit. [docs/README.md](docs/README.md) is the index.
 
 ## Data
 
-Nothing large is tracked in git. The run log and the DMS tables live on Zenodo and
-ProteinGym respectively; `data/README.md` is the pointer and `data/` is gitignored.
+Nothing large is tracked in git. The libraries come from
+[ProteinGym 1.3](https://doi.org/10.5281/zenodo.15293562); the campaign log and every derived
+table are on Zenodo (`10.5281/zenodo.XXXXXXX`). See [docs/03-data.md](docs/03-data.md).
 
-## Provenance
+## Citation
 
-The simulation and analysis code originated in a predecessor repository under the internal
-name `MAP`. This is a fresh history; `CHANGES.md` records why, what was migrated
-byte-identically, what was archived, and every bug found on the way — including two in the
-new landscape module that were fixed before shipping and five flagged rather than fixed.
+```bibtex
+@article{sinharoy2026mldex,
+  title   = {Evaluating the Generalizability of Machine-Learning-Guided Directed
+             Evolution Across Protein Fitness Landscapes},
+  author  = {SinhaRoy, Rajarshi and Tauber, Alexander and K{\"u}nze, Georg},
+  year    = {2026}
+}
+```
+
+Machine-readable metadata is in [CITATION.cff](CITATION.cff). If you use the corpus rather
+than the code, please cite the paper and the Zenodo deposit.
 
 ## Licence
 
-MIT, © 2026 Raj. The released run log is CC0 — a software licence is not the right
-instrument for a dataset.
+Code is [MIT](LICENSE). The deposited data are [CC BY 4.0](LICENSE-DATA) — a software licence
+is not the right instrument for a dataset. The redistributed ProteinGym libraries and
+structures remain under their own terms.

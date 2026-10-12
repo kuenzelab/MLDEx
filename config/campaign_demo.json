@@ -1,0 +1,14 @@
+{
+  "_corpus": "MLDEx-demo",
+  "_purpose": "Eight campaigns on the smallest library with two cheap representations, so the whole pipeline can be exercised on a laptop in a few minutes. Not a result.",
+  "datasets": ["YAP1"],
+  "embeddings": ["one_hot", "georgiev"],
+  "models": ["ridge", "rf"],
+  "n_start": [100],
+  "n_gain": [50],
+  "acquisitions": ["greedy", "random"],
+  "seeds": [42],
+  "delta_excl": [999.0],
+  "start": ["uniform"],
+  "hpo_every": [5]
+}

@@ -1,4 +1,4 @@
-# Pre-registration — MLDEx expansion, library set `MLDEprism-16` (Story A)
+# Pre-registration — MLDEx expansion, library set `MLDEx` (Story A)
 
 Author: Raj · License: MIT · Status: **fixed before any run of the expansion**
 
@@ -189,6 +189,25 @@ on is settled with respect to censoring.
 
 Any deviation from this document is recorded in CHANGES.md with its date and reason, before
 the affected analysis is run.
+
+**2026-08-24 -- `gaussian_process` dropped from the remaining campaign.** 63.7% of the
+64,512 GP scenarios are complete (41,075); the remaining 23,437 will not be run. Reason: the
+estimator's O(n^3) refit cost, known in advance from the published corpus (27.7% of total
+compute for tied-worst success rate) and confirmed disproportionate to what remains of the
+budget by a real pilot (zero of 180 AAV2 scenarios completed in 2 CPU-hours per scenario x 38
+concurrent, 58.7 CPU-hours spent). Not a response to GP's observed success rate in this
+expansion -- that number is not what triggered the decision. Coverage is uneven by library
+(27.5% on AAV2 to 100% on GFP) rather than uniform; no `(library, n_start, n_gain, seed)`
+cell has zero GP support. Full coverage table, the Table-S37-style worst-case bound on every
+marginal GP feeds (I², the regressor-vs-representation contrast of §3.3, per-library GEE
+fits), and the specific limitation this creates for any 16-library extension of the
+calibrated-vs-bootstrap-uncertainty comparison (`body.tex` \S\ref{sec:acq}) are in
+`CHANGES.md` and `GP_COVERAGE_ANALYSIS.md`.
+
+This changes H1's regressor-factor input for the affected libraries but not the design of
+H1 itself: it was pre-registered as a test across all five factors including regressor, and
+that test still runs on whatever completed data exists, per this document's own convention
+that a null or partial result is reported, not dropped (§4).
 
 ## 6. Open before launch
 

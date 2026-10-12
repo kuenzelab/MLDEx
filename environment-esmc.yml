@@ -1,31 +1,12 @@
-# Auxiliary environment for ESM-C. ENCODING ONLY -- never used for the sweep.
+# MLDEx - Auxiliary environment for ESM-C. ENCODING ONLY -- never used for the sweep
 #
-# THIS ENV ALREADY EXISTS at $WS/envs/esmc and is verified to drive the mldex code
-# (all 16 libraries load, ESMC SDK imports, torch 2.5.1+cu124). USE IT -- this file
-# documents it and rebuilds it only if it is ever lost:
-#   conda env create -f environment-esmc.yml -p ./envs/esmc
-#
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
-#
-# WHY THIS EXISTS AS A SECOND ENVIRONMENT. fair-esm (ESM-2, ESM-IF) and EvolutionaryScale's
-# SDK (ESM-C) both install a top-level module named `esm`. Installing both leaves whichever
-# landed last, and the other's models fail with import errors that look like missing
-# weights. They cannot share an environment, and no pin fixes that.
-#
-# The split costs nothing at sweep time. Encoding writes `<LIB>__esmc_600m.X.npy` into the
-# shared cache; the sweep then loads that file like any other cached matrix and never
-# imports `esm`. So the campaign still covers all 28 representation levels with one sweep
-# environment -- ESM-C simply has to be encoded first, from here.
-#
-# Order of operations:
-#   1. conda env create -f environment-esmc.yml -p ./envs/esmc
-#   2. ./envs/esmc/bin/python -m mldex.hpc.encode_esmc     (Capella, one GPU)
-#   3. the sweep runs in envs/mldex and finds the caches
-#
-# torch here is cu124 rather than the primary env's cu121. That is deliberate and harmless:
-# the two environments never run in the same process, and this is the pair that was
-# verified to load ESM-C on an H100.
 
 name: mldex-esmc
 

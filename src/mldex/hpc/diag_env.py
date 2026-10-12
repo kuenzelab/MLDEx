@@ -1,8 +1,13 @@
-# One-shot env diagnostic for the mldex weight-loading failures
-# Writes everything to src/mldex/hpc/diag_env.log (and prints it too), so no
+# MLDEx - One-shot env diagnostic for the mldex weight-loading failures
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """One-shot env diagnostic for the mldex weight-loading failures.
 Run from the repo root, env active:
 

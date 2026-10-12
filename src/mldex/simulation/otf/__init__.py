@@ -1,8 +1,13 @@
-# One-hot, BLOSUM and Georgiev encodings, vendored verbatim from the predecessor.
-# a list of sequences -> one flat float array per sequence.
+# MLDEx - On-the-fly descriptor encoders
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """On-the-fly descriptor encoders.
 
 VENDORED, NOT REWRITTEN. This is the predecessor's `Code/src/generate_encodings.py`, cut to

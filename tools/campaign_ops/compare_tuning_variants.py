@@ -1,8 +1,13 @@
-# Compare tuning-allocation variants on both axes that matter: cost and equalisation.
-# measured multiplier files -> a decision table of CPU-hours against residual inequality.
+# MLDEx - Decision table for the tuning allocation
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Decision table for the tuning allocation.
 
 Cost alone cannot choose the allocation, because the allocation exists to remove an
@@ -34,7 +39,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from mldex.simulation.hpo import n_hyperparameters   # noqa: E402

@@ -1,5 +1,15 @@
+> **Historical working note.** Kept for provenance, not maintained. It records what was
+> happening at the time it was written, including plans that changed, paths that no longer
+> exist and counts that were later corrected. For the current state read
+> [the documentation index](../README.md); for what changed and why, read
+> [the changelog](../changelog.md).
+>
+> MLDEx is **one project and one paper**. Earlier stages described here — a smaller thesis
+> analysis and a four-landscape manuscript — are superseded stages of the same study, not
+> separate work, and are not cited as prior work anywhere.
+
 ================================================================================
-MLDEx / MLDEprism-16 -- COPY-PASTE COMMAND SHEET
+MLDEx / MLDEx -- COPY-PASTE COMMAND SHEET
 TU Dresden ZIH: encode on Capella (GPU), sweep on Barnard (CPU)
 Author: Raj   License: MIT
 Target: whole campaign inside 7 days.  580,608 runs.
@@ -189,7 +199,7 @@ repo        $W/mldex
 env         $W/mldex/envs/mldex
 libraries   $W/mldex/data/libraries/*.csv               16 files
 structures  $W/mldex/data/structures/*.pdb              16 files
-grid        $W/mldex/config/campaign_mldeprism16.json   580,608 scenarios
+grid        $W/mldex/config/campaign_mldex16.json   580,608 scenarios
 output      $W/mldex/results/mldex_master.shard*.csv
 logs        $W/mldex/results/hpc_logs/
 account     p_proteome

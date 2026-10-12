@@ -1,8 +1,13 @@
-# Parallel, resume-safe grid runner for mldex
-# Output — a single tidy long CSV (`mldex_master.csv`): one row per MLDE cycle,
+# MLDEx - Parallel, resume-safe grid runner for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Parallel, resume-safe grid runner for mldex.
 
 Pipeline: (1) encode every (dataset, embedding) library ONCE into the disk cache;
@@ -32,7 +37,9 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
 
 import argparse
 import itertools
+import json
 import time
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -53,29 +60,42 @@ CYCLE_COLS = ["cycle", "n_remaining", "best_known_before", "best_known_after",
 MASTER_COLS = ID_COLS + RUN_COLS + CYCLE_COLS
 
 
+DEFAULT_N_CANCEL = 10
+
+
 def build_grid(g):
+    """Expand a campaign dict into one row per scenario.
+
+    `n_cancel` (the plateau patience, in cycles) is a grid axis so that an arm with a
+    different stopping rule can be run without touching the rest of the design. It is
+    appended to the run id ONLY when it differs from the default, so every run id in the
+    published corpus is unchanged and resume still matches.
+    """
     keys = ["dataset", "embedding", "model", "n_start", "n_gain", "acquisition",
-            "seed", "delta_excl", "start", "hpo_every"]
+            "seed", "delta_excl", "start", "hpo_every", "n_cancel"]
     combos = itertools.product(
         g["datasets"], g["embeddings"], g["models"], g["n_start"], g["n_gain"],
         g["acquisitions"], g["seeds"], g.get("delta_excl", [999.0]),
-        g.get("start", ["ddg"]), g.get("hpo_every", [0]))
+        g.get("start", ["ddg"]), g.get("hpo_every", [0]),
+        g.get("n_cancel", [DEFAULT_N_CANCEL]))
     rows = []
     for vals in combos:
         d = dict(zip(keys, vals))
         d["run_id"] = ("{dataset}|{embedding}|{model}|n{n_start}|g{n_gain}|"
                        "{acquisition}|s{seed}|d{delta_excl}|{start}|h{hpo_every}").format(**d)
+        if d["n_cancel"] != DEFAULT_N_CANCEL:
+            d["run_id"] += "|c{n_cancel}".format(**d)
         rows.append(d)
     return rows
 
 
 def _env(name: str, default: str) -> str:
-    """Read MLDEX_<name>, falling back to the legacy FASTBENCH_<name>.
+    """Read MLDEX_<name>, falling back to the legacy MLDEX_<name>.
 
-    The predecessor's SLURM scripts export FASTBENCH_* and are still the reference runbook,
+    The predecessor's SLURM scripts export MLDEX_* and are still the reference runbook,
     so both spellings are honoured rather than silently ignoring a variable an operator set.
     """
-    return os.environ.get(f"MLDEX_{name}", os.environ.get(f"FASTBENCH_{name}", default))
+    return os.environ.get(f"MLDEX_{name}", os.environ.get(f"MLDEX_{name}", default))
 
 
 from collections import OrderedDict
@@ -158,9 +178,7 @@ def _to_long_rows(result):
 def run_grid(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40, resume=True, precompute=True):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     scenarios = build_grid(grid)
-    done = set()
-    if resume and os.path.exists(out_csv):
-        done = set(pd.read_csv(out_csv, usecols=["run_id"])["run_id"])
+    done = _completed_run_ids(out_csv) if resume else set()
     todo = [s for s in scenarios if s["run_id"] not in done]
     # Longest-processing-time first. Costs here span 4,341x, so the order decides how much
     # of the allocation the tail wastes: at 512 cores a 5,000-task arm runs at 83%
@@ -169,8 +187,7 @@ def run_grid(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40, resume=True, pre
     # main campaign. Disable with MLDEX_ORDER=grid.
     try:
         from .cost_model import order_longest_first
-        sizes = {s["dataset"]: 0 for s in todo}
-        todo = order_longest_first(todo, sizes=None)
+        todo = order_longest_first(todo)
     except Exception as e:
         print(f"[campaign] cost-ordering unavailable ({e}); keeping grid order", flush=True)
     print(f"[runner] {len(scenarios)} scenarios, {len(todo)} to run "
@@ -205,6 +222,32 @@ def _append_rows(results, out_csv):
     return len(long_rows)
 
 
+def _completed_run_ids(out_csv):
+    """Return completed IDs from this shard plus an optional campaign-wide index.
+
+    ``MLDEX_DONE_FILE`` points at a compact CSV containing a ``run_id`` column. It lets a
+    new sharding layout skip work recorded across many historical parent/subshard files
+    without copying those multi-gigabyte cycle logs into every new output shard.
+    """
+    done = set()
+    done_file = _env("DONE_FILE", "").strip()
+    for path in (done_file, out_csv):
+        if not path:
+            continue
+        if path == done_file and not os.path.exists(path):
+            raise FileNotFoundError(f"MLDEX_DONE_FILE does not exist: {path}")
+        if os.path.exists(path):
+            done.update(pd.read_csv(path, usecols=["run_id"])["run_id"].dropna().astype(str))
+    return done
+
+
+@lru_cache(maxsize=4)
+def _load_shard_manifest(path):
+    with open(path) as fh:
+        manifest = json.load(fh)
+    return int(manifest["k"]), manifest["assignments"]
+
+
 def _in_shard(run_id, shard, scenario=None):
     """True if this scenario belongs to shard (i, K).
 
@@ -227,9 +270,42 @@ def _in_shard(run_id, shard, scenario=None):
     mode = os.environ.get("MLDEX_SHARD_BY", "run").lower()
     if mode == "matrix" and scenario is not None:
         key = f"{scenario['dataset']}|{scenario['embedding']}"
+        manifest_path = os.environ.get("MLDEX_SHARD_MANIFEST", "").strip()
+        if manifest_path:
+            manifest_k, assignments = _load_shard_manifest(manifest_path)
+            if manifest_k != K:
+                raise ValueError(
+                    f"shard manifest has k={manifest_k}, but requested shard uses K={K}"
+                )
+            if key not in assignments:
+                raise KeyError(f"matrix group is absent from shard manifest: {key}")
+            if int(assignments[key]) != i:
+                return False
+            key = None
     else:
         key = run_id
-    return int(hashlib.md5(key.encode()).hexdigest(), 16) % K == i
+    if key is not None and int(hashlib.md5(key.encode()).hexdigest(), 16) % K != i:
+        return False
+
+    # Optional SECOND-LEVEL split, MLDEX_SUBSHARD="j/M", applied on top of the shard
+    # assignment rather than instead of it.
+    #
+    # `matrix` mode balances by matrix group, and groups differ in cost by ~100x: the
+    # GB1pairs/HIS7 wide-descriptor groups (536,962 x 8,960) dominate whichever shard
+    # draws them. Measured mid-campaign, the slowest shard needed ~94 h while the
+    # aggregate remaining work was only ~11 h of node-time -- an 8x makespan penalty from
+    # imbalance alone. Re-running with a different K is NOT a fix: assignment is
+    # md5(key) % K, so changing K reshuffles every scenario and discards completed work.
+    #
+    # Sub-sharding splits one straggler's OWN scenarios M ways by run id, leaving every
+    # other shard's assignment bit-identical. Each sub-shard writes its own CSV and
+    # resumes from a copy of the parent's, so nothing already computed is recomputed.
+    sub = os.environ.get("MLDEX_SUBSHARD", "").strip()
+    if sub:
+        j, M = (int(x) for x in sub.split("/"))
+        if int(hashlib.md5(run_id.encode()).hexdigest(), 16) % M != j:
+            return False
+    return True
 
 
 def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
@@ -260,10 +336,15 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
     """
     os.makedirs(RESULTS_DIR, exist_ok=True)
     scenarios = [s for s in build_grid(grid) if _in_shard(s["run_id"], shard, s)]
-    done = set()
-    if os.path.exists(out_csv):
-        done = set(pd.read_csv(out_csv, usecols=["run_id"])["run_id"])
+    done = _completed_run_ids(out_csv)
     todo = [s for s in scenarios if s["run_id"] not in done]
+    try:
+        from .cost_model import order_longest_first
+        todo = order_longest_first(todo)
+    except Exception as e:
+        if verbose:
+            print(f"[campaign] cost-ordering unavailable ({e}); keeping grid order",
+                  flush=True)
     if verbose:
         print(f"[campaign] {len(scenarios)} scenarios, {len(todo)} remaining "
               f"({len(done)} done); budget={time_budget_s}s chunk={chunk_size}", flush=True)
@@ -287,19 +368,23 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
     # cpus-per-task rather than fixed.
     _bs = max(1, int(_env("BATCH_SIZE", "1")))
     gen = Parallel(n_jobs=n_jobs, backend="loky", verbose=0,
-                   batch_size=_bs, return_as="generator")(
+                   batch_size=_bs, return_as="generator_unordered")(
         delayed(_run_one)(s, n_cycles) for s in todo)
     stopped_early = False
     for res in gen:
         buf.append(res)
         ran += 1
-        if len(buf) >= flush_every:
+        elapsed = time.time() - t0
+        budget_reached = time_budget_s is not None and elapsed >= time_budget_s
+        # Check the budget for every completed scenario. A long tail can otherwise keep a
+        # partial buffer in flight past Slurm walltime and turn a resumable stop into TIMEOUT.
+        if len(buf) >= flush_every or budget_reached:
+            nbuf = len(buf)
             nrows = _append_rows(buf, out_csv); buf = []
-            elapsed = time.time() - t0
             if verbose:
-                print(f"[campaign] +{flush_every} runs ({nrows} rows), "
+                print(f"[campaign] +{nbuf} runs ({nrows} rows), "
                       f"{ran}/{len(todo)} this session, {elapsed:.0f}s", flush=True)
-            if time_budget_s is not None and elapsed > time_budget_s:
+            if budget_reached:
                 stopped_early = True
                 break
     if buf:

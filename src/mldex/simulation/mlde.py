@@ -1,8 +1,13 @@
-# Fast MLDE simulation loop operating on a cached embedding matrix
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Fast MLDE simulation loop operating on a cached embedding matrix
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Fast MLDE simulation loop operating on a cached embedding matrix.
 
 Speed choices vs the original benchmark: no per-cycle re-encoding (works on the
@@ -19,6 +24,8 @@ import os
 import time
 
 import hashlib as _hashlib
+import pickle as _pickle
+
 import numpy as np
 
 from . import regressors as R
@@ -72,18 +79,79 @@ def _uncertainty_source(model_name, acq):
     return {"gp": "native_gp", "tree": "native_tree"}.get(unc, "bootstrap")
 
 
+_PRED_BLOCK_BYTES = int(float(os.environ.get("MLDEX_PRED_BLOCK_BYTES")
+                                             or os.environ.get("MLDEX_PRED_BLOCK_BYTES")
+                                             or 256e6))
+
+
+class _PoolView:
+    """A lazy stand-in for ``X[pool]`` that never materialises the whole slice.
+
+    ``X`` is a memmap, so ``X[pool]`` with an index array is fancy indexing: it builds a
+    real in-RAM copy of every pooled row, PER WORKER. For GB1pairs that is 536,962 x 8,960
+    float32 = 19.2 GB each, and a handful of concurrent workers on one wide matrix
+    exhausted a 120 GB allocation in eight minutes.
+
+    Prediction is row-independent for every regressor in the design, so the pool can be
+    walked in blocks and the results concatenated -- arithmetically identical to predicting
+    on the whole slice, at a bounded memory cost (~256 MB per block by default).
+
+    Indexing a view with a small index array (what greedy-diverse does with its shortlist)
+    still returns a real array, because that subset is small by construction.
+    """
+
+    __slots__ = ("X", "pool", "shape", "dtype")
+
+    def __init__(self, X, pool):
+        self.X = X
+        self.pool = np.asarray(pool, dtype=np.intp)
+        self.shape = (len(self.pool), int(X.shape[1]))
+        self.dtype = X.dtype
+
+    def __len__(self):
+        return int(len(self.pool))
+
+    def __getitem__(self, idx):
+        return np.asarray(self.X[self.pool[np.asarray(idx, dtype=np.intp)]])
+
+    def _block_rows(self):
+        width = max(1, self.shape[1]) * np.dtype(self.dtype).itemsize
+        return max(256, int(_PRED_BLOCK_BYTES // width))
+
+    def blocks(self):
+        step = self._block_rows()
+        for s in range(0, len(self.pool), step):
+            yield np.asarray(self.X[self.pool[s:s + step]])
+
+
+def _over_pool(fn, Xpool):
+    """Apply ``fn`` blockwise over a pool and concatenate along the sample axis.
+
+    Handles both the (n,) shape a plain ``predict`` returns and the (n_estimators, n)
+    shape the per-tree path builds; for 1-D output ``axis=-1`` is the sample axis too.
+    """
+    if not isinstance(Xpool, _PoolView):
+        return fn(Xpool)
+    return np.concatenate([np.asarray(fn(b)) for b in Xpool.blocks()], axis=-1)
+
+
 def _native_std(m, Xpool):
     """Posterior mean+std from an estimator (or pipeline) whose final step
     supports predict(return_std=True): BayesianRidge / GaussianProcessRegressor."""
     from sklearn.pipeline import Pipeline
-    if isinstance(m, Pipeline):
-        Xt = Xpool
-        for _name, step in m.steps[:-1]:
-            Xt = step.transform(Xt)
-        mean, std = m.steps[-1][1].predict(Xt, return_std=True)
-    else:
-        mean, std = m.predict(Xpool, return_std=True)
-    return np.asarray(mean, float), np.asarray(std, float)
+
+    def _one(Xb):
+        if isinstance(m, Pipeline):
+            Xt = Xb
+            for _name, step in m.steps[:-1]:
+                Xt = step.transform(Xt)
+            mean, std = m.steps[-1][1].predict(Xt, return_std=True)
+        else:
+            mean, std = m.predict(Xb, return_std=True)
+        return np.stack([np.asarray(mean, float), np.asarray(std, float)])
+
+    out = _over_pool(_one, Xpool)
+    return np.asarray(out[0], float), np.asarray(out[1], float)
 
 
 _BOOTSTRAP_MAX = 10
@@ -100,12 +168,12 @@ def _fit_predict(model_name, Xtr, ytr, Xpool, need_std, rng, k, params=None):
     if not need_std:
         m = R.build(model_name, params)
         m.fit(Xtr, ytr)
-        return np.asarray(m.predict(Xpool), float), np.zeros(len(Xpool))
+        return np.asarray(_over_pool(m.predict, Xpool), float), np.zeros(len(Xpool))
     unc = R.UNCERTAINTY_NATIVE.get(model_name)
     if unc == "tree":
         m = R.build(model_name, params)
         m.fit(Xtr, ytr)
-        per = np.stack([t.predict(Xpool) for t in m.estimators_])
+        per = _over_pool(lambda Xb: np.stack([t.predict(Xb) for t in m.estimators_]), Xpool)
         return per.mean(0), per.std(0)
     if unc == "gp":
         m = R.build(model_name, params)
@@ -117,7 +185,7 @@ def _fit_predict(model_name, Xtr, ytr, Xpool, need_std, rng, k, params=None):
         idx = rng.integers(0, n, n)
         m = R.build(model_name, params)
         m.fit(Xtr[idx], ytr[idx])
-        preds.append(m.predict(Xpool))
+        preds.append(_over_pool(m.predict, Xpool))
     per = np.stack(preds)
     return per.mean(0), per.std(0)
 
@@ -196,6 +264,48 @@ def _seed_everything(seed: int) -> None:
     os.environ.setdefault("PYTHONHASHSEED", str(seed))
 
 
+def _ckpt_path(cfg: MLDEConfig, n_library: int):
+    """Where this run's mid-run checkpoint lives, or None when checkpointing is off.
+
+    Keyed by every field that defines the run plus the library size, so a checkpoint can
+    never be picked up by a different scenario.
+    """
+    d = os.environ.get("MLDEX_CKPT_DIR", os.environ.get("MLDEX_CKPT_DIR", "")).strip()
+    if not d:
+        return None
+    key = "|".join(f"{k}={v}" for k, v in sorted(asdict(cfg).items())) + f"|n={n_library}"
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, _hashlib.sha1(key.encode()).hexdigest() + ".ckpt.npz")
+
+
+def _ckpt_save(path, state):
+    """Atomically persist the loop state after a completed cycle.
+
+    A cycle on the largest libraries costs 1-3 h while no partition here allows more than
+    48 h, so a 50-70 h run cannot finish inside one allocation. Saving the loop state makes
+    the walltime irrelevant: the next job resumes mid-run instead of restarting it. The RNG
+    state is included, so a resumed run continues the same stream it would have followed
+    uninterrupted rather than re-drawing.
+    """
+    if not path:
+        return
+    tmp = path + ".tmp"
+    # a file object, not a name: np.savez would otherwise append .npz to the temp name
+    with open(tmp, "wb") as fh:
+        np.savez(fh, state=np.frombuffer(_pickle.dumps(state, 4), dtype=np.uint8))
+    os.replace(tmp, path)
+
+
+def _ckpt_load(path):
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        with np.load(path, allow_pickle=False) as z:
+            return _pickle.loads(z["state"].tobytes())
+    except Exception:
+        return None          # a torn file is discarded, not fatal: the run simply restarts
+
+
 def run_mlde(X, y, ddg, cfg: MLDEConfig):
     """Run one MLDE simulation; return a result dict (+ per-cycle trajectory).
     
@@ -249,11 +359,26 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
     traj, success, since_improve = [], False, 0
     exit_reason = "max_cycles"
     hpo_params = {}
+    first_cycle = 1
+
+    ckpt_path = _ckpt_path(cfg, n_library)
+    ck = _ckpt_load(ckpt_path)
+    if ck is not None and ck.get("start_digest") == audit["start_digest"]:
+        train = list(ck["train"])
+        in_train = np.zeros(len(y), bool); in_train[train] = True
+        best_known = float(ck["best_known"])
+        since_improve = int(ck["since_improve"])
+        traj = list(ck["traj"])
+        hpo_params = dict(ck["hpo_params"])
+        rng.bit_generator.state = ck["rng_state"]
+        first_cycle = int(ck["cycle"]) + 1
+        audit["resumed_from_cycle"] = first_cycle - 1
 
     _t0 = time.time()
-    _timeout_s = float(os.environ.get("FASTBENCH_RUN_TIMEOUT_S", "0") or 0)
+    _timeout_s = float(os.environ.get("MLDEX_RUN_TIMEOUT_S", "0") or 0)
 
-    for cycle in range(1, cfg.n_cycles + 1):
+    cycle = first_cycle - 1
+    for cycle in range(first_cycle, cfg.n_cycles + 1):
         if _timeout_s and (time.time() - _t0) > _timeout_s:
             exit_reason = "timeout"
             break
@@ -266,7 +391,10 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
             from .hpo import tune
             hpo_params = tune(cfg.model, Xtr, ytr, seed=cfg.seed,
                               n_trials=_resolve_trials(cfg, cfg.model), cv=cfg.hpo_cv)
-        mean, std = _fit_predict(cfg.model, Xtr, ytr, X[pool], need_std, rng,
+        # _PoolView, not X[pool]: the latter copies every pooled row into RAM per worker
+        # (19.2 GB for GB1pairs x one_hot) and OOM-killed the pilot in eight minutes.
+        Xpool = _PoolView(X, pool)
+        mean, std = _fit_predict(cfg.model, Xtr, ytr, Xpool, need_std, rng,
                                  cfg.ensemble_k, params=hpo_params)
         yt_pool = y[pool]
         traj.append({
@@ -279,7 +407,7 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
             "best_true_remaining": float(yt_pool.max()),
             "normalized_regret": target - best_known,
         })
-        sel_local = acq(cfg.n_gain, mean, std, best_known, X[pool], rng)
+        sel_local = acq(cfg.n_gain, mean, std, best_known, Xpool, rng)
         sel = pool[np.asarray(sel_local, int)]
         batch_best = float(y[sel].max())
         if batch_best > best_known:
@@ -298,7 +426,17 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
         if since_improve >= cfg.n_cancel:
             exit_reason = "plateau"
             break
+        _ckpt_save(ckpt_path, {"cycle": cycle, "train": np.asarray(train, dtype=np.int64),
+                               "best_known": best_known, "since_improve": since_improve,
+                               "traj": traj, "hpo_params": hpo_params,
+                               "rng_state": rng.bit_generator.state,
+                               "start_digest": audit["start_digest"]})
 
     status = "success" if success else exit_reason
+    if ckpt_path and status != "timeout":
+        try:
+            os.remove(ckpt_path)      # terminal result recorded; the checkpoint is spent
+        except OSError:
+            pass
     return {"success": bool(success), "cycles": cycle, "best_score": best_known,
             "target": target, "status": status, "trajectory": traj, **audit}

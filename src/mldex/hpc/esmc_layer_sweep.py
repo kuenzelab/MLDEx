@@ -1,8 +1,13 @@
-# Choose the ESM-C read-out layer per library on held-out data, before the campaign runs.
-# ESM-C hidden states x a library -> config/esmc_layers.json, one layer per library.
+# MLDEx - Per-library ESM-C read-out layer selection
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Per-library ESM-C read-out layer selection.
 
 ESM-C exposes every hidden layer and the conventional final-layer read-out is not the best
@@ -63,21 +68,26 @@ def sweep_library(name: str, layers: list[int], n_probe: int, seed: int,
     from mldex.simulation.extras import _esm_c_residues
 
     df = load_dataset(name)
+    # load_dataset returns ['mutant', 'seq', 'Norm_Score_1', 'ddg']; there is no 'y'
+    # column, which is what this asked for until it failed on the first library.
+    ycol = "Norm_Score_1" if "Norm_Score_1" in df.columns else "y"
     rng = np.random.default_rng(seed)
     idx = rng.choice(len(df), min(n_probe, len(df)), replace=False)
     seqs = [df["seq"].iloc[i] for i in idx]
-    y = df["y"].to_numpy(float)[idx]
+    y = df[ycol].to_numpy(float)[idx]
 
     out = {}
     for L in layers:
-        # The encoder resolves its layer from the environment (FASTBENCH_ESMC_LAYER wins
+        # The encoder resolves its layer from the environment (MLDEX_ESMC_LAYER wins
         # over the per-library map), so the sweep sets it per iteration rather than
         # threading a parameter the encoder does not accept.
-        os.environ["FASTBENCH_ESMC_LAYER"] = str(L)
         os.environ["MLDEX_ESMC_LAYER"] = str(L)
-        X = np.asarray(_esm_c_residues(model)(seqs), dtype=np.float32)
-        if X.ndim == 3:
-            X = X.mean(axis=1)
+        os.environ["MLDEX_ESMC_LAYER"] = str(L)
+        # _esm_c_residues returns a GENERATOR yielding one (L_i, d) array per sequence,
+        # with L_i varying by sequence -- so it neither stacks into an array directly nor
+        # mean-pools along an axis. Pool each sequence's residues, then stack to (n, d).
+        X = np.asarray([np.asarray(r, dtype=np.float32).mean(axis=0)
+                        for r in _esm_c_residues(model)(seqs)], dtype=np.float32)
         scores = []
         for tr, va in KFold(n_splits=3, shuffle=True, random_state=seed).split(X):
             m = Ridge(alpha=1.0).fit(X[tr], y[tr])

@@ -1,4 +1,14 @@
-# Launch runbook — MLDEprism-16 on TU Dresden ZIH
+# Launch runbook — MLDEx on TU Dresden ZIH
+
+> **Historical working note.** Kept for provenance, not maintained. It records what was
+> happening at the time it was written, including plans that changed, paths that no longer
+> exist and counts that were later corrected. For the current state read
+> [the documentation index](../README.md); for what changed and why, read
+> [the changelog](../changelog.md).
+>
+> MLDEx is **one project and one paper**. Earlier stages described here — a smaller thesis
+> analysis and a four-landscape manuscript — are superseded stages of the same study, not
+> separate work, and are not cited as prior work anywhere.
 
 Author: Raj · License: MIT · Target: **whole campaign inside 7 days**
 

@@ -1,8 +1,13 @@
-# Build the campaign grid JSON from config/, so the launch cannot drift from the config.
-# config/{libraries,representations,regressors,factors}.yaml -> config/campaign_mldeprism16.json
+# MLDEx - Generate the launch grid from the configuration files
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Generate the launch grid from the configuration files.
 
 The runner accepts a grid JSON and `mldex.hpc.campaign` carries a hard-coded default that is
@@ -31,7 +36,7 @@ CFG = ROOT / "config"
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out", default=str(CFG / "campaign_mldeprism16.json"))
+    ap.add_argument("--out", default=str(CFG / "campaign_mldex16.json"))
     args = ap.parse_args()
 
     libs = yaml.safe_load((CFG / "libraries.yaml").read_text())

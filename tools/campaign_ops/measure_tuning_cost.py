@@ -1,8 +1,13 @@
-# Measure the run-level cost multiplier of equalised tuning, per regressor.
-# A real library -> tables/hpo_multipliers.json, consumed by tools/estimate_campaign.py.
+# MLDEx - Cost of the equalised tuning protocol, measured rather than modelled
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Cost of the equalised tuning protocol, measured rather than modelled.
 
 The naive model is `1 + share x (trials_ratio - 1)`: only the HPO portion of a run scales
@@ -34,7 +39,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from mldex.simulation.hpo import trials_for                    # noqa: E402

@@ -1,8 +1,13 @@
-# ProSST structure-aware variant features for mldex
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - ProSST structure-aware variant features for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """ProSST structure-aware variant features for mldex.
 
 ProSST (AI4Protein/ProSST-2048) is a masked-LM conditioned on discrete local-
@@ -13,10 +18,10 @@ structure) at each position -> (n, L). Structure tokens and the WT log-prob matr
 are computed once per dataset and cached.
 
 Needs the ProSST repo (structure quantizer assets ship inside it; clone to
-tools/ProSST or set FASTBENCH_PROSST_DIR) + transformers + torch_geometric/
+tools/ProSST or set MLDEX_PROSST_DIR) + transformers + torch_geometric/
 torch_scatter + biotite. fair-esm/ProSST target an old biotite API, so we shim the
 renamed function to work with modern (numpy-2) biotite. Dataset from
-FASTBENCH_DATASET (set by data.encode_cached).
+MLDEX_DATASET (set by data.encode_cached).
 """
 import os
 import sys
@@ -30,7 +35,7 @@ _LM = {}
 
 
 def _repo_dir():
-    return os.environ.get("FASTBENCH_PROSST_DIR") or os.path.join(
+    return os.environ.get("MLDEX_PROSST_DIR") or os.path.join(
         os.path.dirname(os.path.dirname(__file__)), "tools", "ProSST")
 
 
@@ -46,7 +51,7 @@ def _structure_tokens(pdb_path):
         raise RuntimeError(
             f"ProSST repo not found at {repo}. Clone it: "
             "git clone https://github.com/ai4protein/ProSST tools/ProSST "
-            "(or set FASTBENCH_PROSST_DIR). See src/mldex/EXTRAS.md.")
+            "(or set MLDEX_PROSST_DIR). See src/mldex/EXTRAS.md.")
     if repo not in sys.path:
         sys.path.insert(0, repo)
     _shim_biotite()
@@ -91,9 +96,9 @@ def backbone_logp(pdb_path, wt_sequence, device=None):
 def encode(sequences):
     from .structures import pdb_path
     from .msa import wt_sequence
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     if not ds or not os.path.exists(pdb_path(ds)):
-        raise RuntimeError("prosst needs FASTBENCH_DATASET + WT PDB at "
+        raise RuntimeError("prosst needs MLDEX_DATASET + WT PDB at "
                            f"data/structures/pdb/<dataset>.pdb (dataset={ds}).")
     if ds not in _LOGP_CACHE:
         _LOGP_CACHE[ds] = backbone_logp(pdb_path(ds), wt_sequence(ds))

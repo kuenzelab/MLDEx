@@ -1,8 +1,13 @@
-# mldex JCIM campaign: the full grid + a walltime-aware, requeue-friendly CLI
-# campaign grid -> scheduled runs on the cluster
+# MLDEx - mldex JCIM campaign: the full grid + a walltime-aware, requeue-friendly CLI
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """mldex JCIM campaign: the full grid + a walltime-aware, requeue-friendly CLI.
 
 Modes:
@@ -120,14 +125,16 @@ def main(argv=None):
     ap.add_argument("--chunk-size", type=int, default=64,
                     help="scenarios per checkpoint flush")
     ap.add_argument("--time-budget-s", type=int,
-                    default=int(os.environ.get("FASTBENCH_TIME_BUDGET_S", "0")) or None,
+                    default=int(os.environ.get("MLDEX_TIME_BUDGET_S", "0")) or None,
                     help="stop & signal requeue after this many seconds (0/unset = run to completion)")
     ap.add_argument("--estimate", action="store_true")
     ap.add_argument("--per-run-s", type=float, default=30.0, help="for --estimate")
     ap.add_argument("--encode-only", action="store_true")
     ap.add_argument("--preflight", action="store_true",
                     help="report which grid embeddings/models run vs skip in this env")
-    ap.add_argument("--shard", default=os.environ.get("FASTBENCH_SHARD"),
+    ap.add_argument("--no-precompute", action="store_true",
+                    help="trust existing caches; skip the all-grid cache validation pass")
+    ap.add_argument("--shard", default=os.environ.get("MLDEX_SHARD"),
                     help="'i/K' — run only shard i of K (own CSV), for multi-node parallelism")
     ap.add_argument("--merge", action="store_true",
                     help="concat all shard CSVs (out.shard*.csv) into --out and exit")
@@ -168,10 +175,20 @@ def main(argv=None):
     if shard:
         i, K = shard
         out = args.out.replace(".csv", f".shard{i}of{K}.csv")
-        print(f"[campaign] shard {i}/{K} -> {out}", flush=True)
+        # A sub-shard runs part of shard i's OWN scenarios (MLDEX_SUBSHARD, see
+        # runner._in_shard). It must not share the parent's CSV or M writers would race
+        # on one file. The name keeps the .shard*.csv shape so --merge still globs it.
+        sub = os.environ.get("MLDEX_SUBSHARD", "").strip()
+        if sub:
+            j, M = (int(x) for x in sub.split("/"))
+            out = out.replace(".csv", f".sub{j}of{M}.csv")
+            print(f"[campaign] shard {i}/{K} subshard {j}/{M} -> {out}", flush=True)
+        else:
+            print(f"[campaign] shard {i}/{K} -> {out}", flush=True)
     res = run_campaign(grid, out_csv=(out or args.out), n_jobs=args.n_jobs,
                        n_cycles=args.n_cycles, time_budget_s=args.time_budget_s,
-                       chunk_size=args.chunk_size, shard=shard)
+                       chunk_size=args.chunk_size, shard=shard,
+                       precompute=not args.no_precompute)
     print(f"[campaign] result: {res}", flush=True)
     if not res["complete"]:
         print(f"[campaign] incomplete -> exit {EX_REQUEUE} (requeue)", flush=True)

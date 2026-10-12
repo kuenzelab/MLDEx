@@ -1,8 +1,13 @@
-# Simulate core utilisation of the campaign under different task orderings.
-# predicted per-cell costs -> makespan, utilisation and tail waste at N cores.
+# MLDEx - Where the cores go idle, and what ordering fixes it
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Where the cores go idle, and what ordering fixes it.
 
 A grid of 580,608 runs whose individual costs span three orders of magnitude does not keep a
@@ -12,7 +17,7 @@ fixes:
 *Dispatch starvation.* joblib hands each worker a batch and pre-dispatches the queue, so once
 the queue is drained the workers that finish early have nothing to take. Measured on this
 project at 2 of 10 workers busy, 19% of available core-hours used. Fixed by
-FASTBENCH_BATCH_SIZE=1, and that fix is already in.
+MLDEX_BATCH_SIZE=1, and that fix is already in.
 
 *The tail.* Even with perfect dispatch, the last tasks to start determine when everything
 ends. If a 40-minute XGBoost run is picked up when only it and a few others remain, every
@@ -39,7 +44,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def predicted_costs(runs_parquet: Path, covariates: Path, multipliers: Path) -> pd.DataFrame:

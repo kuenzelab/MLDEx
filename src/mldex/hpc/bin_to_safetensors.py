@@ -1,8 +1,13 @@
-# Convert cached HF `pytorch_model.bin` weights to `model.safetensors` IN PLACE,
-# campaign grid -> scheduled runs on the cluster
+# MLDEx - Convert cached HF `pytorch_model.bin` weights to `model.safetensors` IN PLACE,
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Convert cached HF `pytorch_model.bin` weights to `model.safetensors` IN PLACE,
 so transformers loads them without tripping the torch<2.6 `check_torch_load_is_safe`
 guard (env torch is 2.5.1). transformers auto-prefers safetensors when present, so

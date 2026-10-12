@@ -1,16 +1,12 @@
-# The 28 representation levels of the factorial, grouped by family.
-# Single source of truth for the representation factor; mirrors mldex.analysis.style.EMBEDDINGS.
+# MLDEx - The 28 representation levels of the factorial, grouped by family
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
-#
-# `needs_structure: true` families require a PDB in data/structures. All 16 libraries in
-# MLDEprism-16 have an AF2 structure (ProteinGym_AF2_structures.zip, MD5 4428816…), so no
-# library drops a representation for want of one.
-#
-# `site:` restricts per-residue features to the mutated positions; `delta:` takes the
-# difference from wild type there. Their feature dimension is capped by library_type:
-# combinatorial -> n_sites; substitution -> protein-length-dependent (published Table S3).
 
 families:
   one_hot:            {members: [one_hot], needs_structure: false}

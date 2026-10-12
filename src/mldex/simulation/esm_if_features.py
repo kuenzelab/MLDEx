@@ -1,8 +1,13 @@
-# ESM-IF1 (inverse folding) structure features for mldex
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - ESM-IF1 (inverse folding) structure features for mldex
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """ESM-IF1 (inverse folding) structure features for mldex.
 
 ESM-IF1 (GVP-transformer) gives, for a fixed WT backbone, per-position conditional
@@ -14,7 +19,7 @@ matrix) and cached, so scoring all variants costs one forward pass.
 Needs the WT backbone PDB (data/structures/pdb/<dataset>.pdb) and fair-esm's
 inverse-folding stack (torch-scatter/-geometric + biotite). fair-esm targets an old
 biotite API; we shim the renamed function so a modern (numpy-2) biotite works.
-Dataset comes from FASTBENCH_DATASET (set by data.encode_cached).
+Dataset comes from MLDEX_DATASET (set by data.encode_cached).
 """
 import os
 
@@ -60,10 +65,10 @@ def backbone_logp(pdb_path, chain="A", device=None):
 
 def encode(sequences):
     from .structures import pdb_path
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     if not ds or not os.path.exists(pdb_path(ds)):
         raise RuntimeError(
-            "esm_if1 needs FASTBENCH_DATASET set and a WT backbone PDB at "
+            "esm_if1 needs MLDEX_DATASET set and a WT backbone PDB at "
             f"data/structures/pdb/<dataset>.pdb (dataset={ds}).")
     if ds not in _LOGP_CACHE:
         _LOGP_CACHE[ds] = backbone_logp(pdb_path(ds))[0]

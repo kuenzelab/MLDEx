@@ -1,8 +1,13 @@
-# Project the compute cost of the MLDEprism-16 campaign from measured per-model timings.
-# published run log + measured HPO multipliers -> CPU-hours, per library and per regressor.
+# MLDEx - Compute estimate for the expansion
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Compute estimate for the expansion.
 
 Estimates on this project have been wrong before, always in the same direction and always

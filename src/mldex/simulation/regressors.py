@@ -1,8 +1,13 @@
-# Regressor registry — pluggable, low-n-friendly, single-threaded by default
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Regressor registry — pluggable, low-n-friendly, single-threaded by default
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Regressor registry — pluggable, low-n-friendly, single-threaded by default.
 
 Each entry is a zero-arg factory returning a fresh scikit-learn-style estimator
@@ -118,14 +123,14 @@ def _kermut():
 def _proteinnpt():
     """ProteinNPT (non-parametric transformer; ProteinGym supervised SOTA). It consumes
     MSA-Transformer embeddings + the protein MSA (now generatable via mldex.simulation.msa) and
-    a pretrained checkpoint from the official repo. Set FASTBENCH_PROTEINNPT_DIR to a
+    a pretrained checkpoint from the official repo. Set MLDEX_PROTEINNPT_DIR to a
     clone of OATML-Markslab/ProteinNPT (with checkpoint) to enable."""
     import os
-    repo = os.environ.get("FASTBENCH_PROTEINNPT_DIR")
+    repo = os.environ.get("MLDEX_PROTEINNPT_DIR")
     raise RuntimeError(
         "ProteinNPT needs its repo + checkpoint. MSAs are ready (mldex.simulation.msa); "
         "clone OATML-Markslab/ProteinNPT onto NVME, download a checkpoint, and set "
-        f"FASTBENCH_PROTEINNPT_DIR (currently {repo or 'unset'}). See src/mldex/EXTRAS.md.")
+        f"MLDEX_PROTEINNPT_DIR (currently {repo or 'unset'}). See src/mldex/EXTRAS.md.")
 
 
 def build(name, params=None):

@@ -1,27 +1,13 @@
 #!/usr/bin/env bash
-# Suspend the campaign if the CPU gets hot; resume when it cools.
+# MLDEx - Suspend the campaign if the CPU gets hot; resume when it cools
 #
-# A long CPU-saturating sweep on a workstation is a thermal load, not just a compute one.
-# This does not throttle by guessing a safe worker count -- it measures the die temperature
-# and stops the work outright above HOT, resuming below COOL. SIGSTOP/SIGCONT are used
-# rather than kill: the campaign keeps its process state and its in-flight chunk, so a
-# thermal pause costs seconds of wall-clock and nothing else.
-#
-#   HOT/COOL default to 88/82 C, sampled every 5 s.
-#
-#   PICK THESE FROM THE CHIP, NOT FROM A ROUND NUMBER. The first version used 83/75 with a
-#   comment that AMD throttles near 95 C. That is wrong for the workstation this runs on: a
-#   Ryzen 9 5900X has a 90 C limit and sits at 80-85 C under any sustained all-core load, so
-#   83 C is inside its normal operating band. The guard fired constantly and the campaign
-#   spent 83.5% of its wall-clock suspended -- a six-fold slowdown that looked like slow
-#   code. 88 C leaves 2 C below the point where the CPU clocks itself down, which is the
-#   real protection; this guard is the second line, for a runaway, not the primary throttle.
-#
-#   The primary throttle is the WORKER COUNT, which sets package power. Lower it if the die
-#   sits near HOT continuously; do not lower HOT below the chip's normal loaded temperature,
-#   or the guard converts a thermal margin into a throughput loss.
-#
-#   bash src/mldex/hpc/thermal_guard.sh <pid> [hot] [cool]
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
 
 set -uo pipefail
 PID="${1:?usage: thermal_guard.sh <pid> [hot_C] [cool_C]}"

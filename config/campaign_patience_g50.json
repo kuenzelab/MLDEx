@@ -1,0 +1,61 @@
+{
+ "_purpose": "patience-free arm: every campaign runs to exactly 400 acquired assays, no plateau stopping, so the batch-size and acquisition contrasts carry no stopping-rule confound (reviewer point 8)",
+ "_n_cycles": 8,
+ "datasets": [
+  "AAV2",
+  "BLAT",
+  "GB1",
+  "GB1pairs",
+  "GCN4",
+  "GFP",
+  "GRB2",
+  "HIS7",
+  "PABP",
+  "PARD3",
+  "PARD3b",
+  "PHOT",
+  "RASK",
+  "STAB1",
+  "STAB2",
+  "YAP1"
+ ],
+ "embeddings": [
+  "one_hot",
+  "georgiev",
+  "blosum62",
+  "prost_t5"
+ ],
+ "models": [
+  "ridge",
+  "rf",
+  "xgboost"
+ ],
+ "n_start": [
+  100
+ ],
+ "n_gain": [
+  50
+ ],
+ "acquisitions": [
+  "greedy",
+  "ei"
+ ],
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "delta_excl": [
+  999.0
+ ],
+ "start": [
+  "uniform"
+ ],
+ "hpo_every": [
+  5
+ ],
+ "n_cancel": [
+  40
+ ],
+ "_n_scenarios": 1152
+}

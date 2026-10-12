@@ -1,8 +1,13 @@
-# Extra / heavy embeddings for mldex (ESM-C, Ankh, SaProt, MSA-Transformer,
-# campaign engine module -> used by mldex.simulation.runner
+# MLDEx - Extra / heavy embeddings for mldex (ESM-C, Ankh, SaProt, MSA-Transformer,
 #
-# Author: Raj
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
 # License: MIT
+
 """Extra / heavy embeddings for mldex (ESM-C, Ankh, SaProt, MSA-Transformer,
 Tranception, ESM-IF, ESMFold) plus the runnable light additions (Kidera factors,
 augmented concatenations).
@@ -43,9 +48,9 @@ CAPABILITIES = {
     "ankh_base":       {"runs_now": True,  "requires": "transformers + GPU (weights download)"},
     "ankh_large":      {"runs_now": True,  "requires": "transformers + GPU (weights download)"},
     "saprot_650m":     {"requires": "IMPLEMENTED — foldseek binary + WT PDB (provided) + HF SaProt weights"},
-    "msa_transformer": {"requires": "fair-esm + per-protein MSA (a2m/fasta) in FASTBENCH_MSA_DIR"},
+    "msa_transformer": {"requires": "fair-esm + per-protein MSA (a2m/fasta) in MLDEX_MSA_DIR"},
     "tranception":     {"requires": "Tranception model + per-protein MSA (retrieval)"},
-    "esm_if1":         {"requires": "fair-esm inverse-folding + WT backbone PDB in FASTBENCH_PDB_DIR"},
+    "esm_if1":         {"requires": "fair-esm inverse-folding + WT backbone PDB in MLDEX_PDB_DIR"},
     "esmfold":         {"requires": "esmfold_v1 (openfold deps, large model) — structure generator"},
     "esmc_300m":       {"requires": "esm SDK + torch>=2.4 (separate env); cheaper ESM-C"},
     "progen2_base":    {"requires": "transformers (trust_remote_code) + GPU; autoregressive ZS LL"},
@@ -108,22 +113,61 @@ register_embedding("aug:onehot+esm2")(make_concat("one_hot", "esm2_t33_650M"))
 register_embedding("aug:onehot+prot_t5")(make_concat("one_hot", "prot_t5"))
 
 
+# Layers selected on the PUBLISHED 4-library corpus. Kept so those libraries stay
+# reproducible when no sweep output is present; superseded per-library by
+# config/esmc_layers.json when the sweep has run (see _esmc_layer).
 ESMC_LAYERS = {"GFP": 2, "PHOT": 28, "RASK": 0, "YAP1": 7}
+
+_SWEPT_LAYERS: dict | None = None
+
+
+def _swept_layers() -> dict:
+    """Per-library layers chosen by hpc/esmc_layer_sweep.py, or {} if it has not run.
+
+    Read lazily and cached: the file is written once, before any encode, and the
+    encoders call _esmc_layer() per batch.
+    """
+    global _SWEPT_LAYERS
+    if _SWEPT_LAYERS is None:
+        path = os.environ.get("MLDEX_ESMC_LAYERS") or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__))))),
+            "config", "esmc_layers.json")
+        try:
+            import json
+            with open(path) as fh:
+                raw = json.load(fh)
+            _SWEPT_LAYERS = {k: int(v["layer"]) for k, v in raw.items()}
+        except Exception:
+            _SWEPT_LAYERS = {}
+    return _SWEPT_LAYERS
 
 
 def _esmc_layer():
     """Resolve the ESM-C hidden layer for the current encode.
-    FASTBENCH_ESMC_LAYER overrides; else the per-dataset map; else None (final)."""
-    lv = os.environ.get("FASTBENCH_ESMC_LAYER")
+
+    Precedence: MLDEX_ESMC_LAYER (the sweep sets this per iteration) > the swept
+    per-library map > the published-corpus map > None (final layer).
+
+    Without the swept map this returned None for the 12 libraries outside the published
+    corpus, silently encoding them at the final layer while the other four used a tuned
+    one -- a mixed read-out inside a single factor level. The sweep exists to remove that,
+    but nothing on the encode path read its output until this function did.
+    """
+    lv = os.environ.get("MLDEX_ESMC_LAYER")
     if lv not in (None, ""):
         return int(lv)
-    return ESMC_LAYERS.get(os.environ.get("FASTBENCH_DATASET"))
+    lib = os.environ.get("MLDEX_DATASET")
+    swept = _swept_layers()
+    if lib in swept:
+        return swept[lib]
+    return ESMC_LAYERS.get(lib)
 
 
 def _esm_c_residues(model_name="esmc_600m"):
     """Per-residue (L, d) reps from ESM-C (BOS/EOS stripped).
 
-    Uses the per-library hidden layer (ESMC_LAYERS / FASTBENCH_ESMC_LAYER) via the
+    Uses the per-library hidden layer (ESMC_LAYERS / MLDEX_ESMC_LAYER) via the
     SDK's `ith_hidden_layer`; falls back to the final-layer embeddings if no layer
     is resolved. `hidden_states` comes back with singleton (layer, batch) axes that
     are squeezed down to (L+2, d) before stripping BOS/EOS.
@@ -229,20 +273,20 @@ def _msa_transformer(sequences):
     the 20-AA log-probs, and score variants additively as sum logP(mut)-logP(wt).
     Returns an (n, 1) feature. Needs the protein's MSA (mldex.simulation.msa)."""
     from .msa import read_a3m, MSA_DIR
-    ds = os.environ.get("FASTBENCH_DATASET")
+    ds = os.environ.get("MLDEX_DATASET")
     a3m = os.path.join(MSA_DIR, f"{ds}.a3m") if ds else None
     if not ds or not a3m or not os.path.exists(a3m):
         _need(f"MSA-Transformer needs an MSA for '{ds}'. Run: "
               f"python -m mldex.simulation.msa {ds or '<dataset>'} (writes {MSA_DIR}/<dataset>.a3m).")
     import torch
     import esm
-    headers, msa = read_a3m(a3m, max_seqs=int(os.environ.get("FASTBENCH_MSA_DEPTH", 256)))
+    headers, msa = read_a3m(a3m, max_seqs=int(os.environ.get("MLDEX_MSA_DEPTH", 256)))
     wt = msa[0]
     L = len(wt)
     aa_idx = {a: i for i, a in enumerate(AA)}
     pos = sorted({i for s in sequences if len(s) == L
                   for i, (a, b) in enumerate(zip(s, wt)) if a != b and a in aa_idx})
-    device = os.environ.get("FASTBENCH_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = os.environ.get("MLDEX_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
     model, alphabet = esm.pretrained.esm_msa1b_t12_100M_UR50S()
     model = model.eval().to(device)
     _, _, toks = alphabet.get_batch_converter()([list(zip(headers, msa))])
@@ -275,13 +319,13 @@ register_embedding("msa_transformer")(_msa_transformer)
 def _tranception(sequences):
     """Tranception autoregressive ZS score per variant (mean per-token log-likelihood),
     as an (n, 1) feature. Base (no-retrieval) mode; TranceptEVE adds MSA retrieval.
-    Opt-in via FASTBENCH_TRANCEPTION to avoid an unintended multi-GB download."""
+    Opt-in via MLDEX_TRANCEPTION to avoid an unintended multi-GB download."""
     import sys
-    mid = os.environ.get("FASTBENCH_TRANCEPTION")
-    repo = os.environ.get("FASTBENCH_TRANCEPTION_REPO")
+    mid = os.environ.get("MLDEX_TRANCEPTION")
+    repo = os.environ.get("MLDEX_TRANCEPTION_REPO")
     if not mid:
-        _need("Tranception: set FASTBENCH_TRANCEPTION=PascalNotin/Tranception_Small "
-              "and FASTBENCH_TRANCEPTION_REPO=<clone of OATML-Markslab/Tranception> "
+        _need("Tranception: set MLDEX_TRANCEPTION=PascalNotin/Tranception_Small "
+              "and MLDEX_TRANCEPTION_REPO=<clone of OATML-Markslab/Tranception> "
               "(faithful grouped-ALiBi architecture); point HF_HOME at NVME.")
     import torch
     from transformers import PreTrainedTokenizerFast
@@ -314,7 +358,7 @@ def _tranception(sequences):
                     return torch.relu(x) ** 2
             ACT2FN["squared_relu"] = _SquaredReLU
         model = AutoModelForCausalLM.from_pretrained(mid, trust_remote_code=True).eval()
-    device = os.environ.get("FASTBENCH_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = os.environ.get("MLDEX_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
     model = model.to(device)
     feats = []
     with torch.no_grad():
@@ -377,7 +421,7 @@ def _progen2(mid="jinyuan22/ProGen2-base"):
         except Exception as e:
             _need(f"ProGen2 weights/tokenizer unavailable for '{mid}' ({e}); "
                   "try HF jinyuan22/ProGen2-small|base|large, point HF_HOME at NVME.")
-        device = os.environ.get("FASTBENCH_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+        device = os.environ.get("MLDEX_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
         model = model.to(device)
         feats = []
         with torch.no_grad():
@@ -404,7 +448,7 @@ def _ankh3(mid="ElnaggarLab/ankh3-large"):
             model = T5EncoderModel.from_pretrained(mid).eval()
         except Exception as e:
             _need(f"Ankh3 weights unavailable for '{mid}' ({e}); see HF {mid}.")
-        device = os.environ.get("FASTBENCH_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+        device = os.environ.get("MLDEX_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
         model = model.to(device)
         feats, bs = [], 8
         with torch.no_grad():
@@ -446,12 +490,12 @@ def _venus_rem(sequences):
 
 def _protssn(sequences):
     _need("ProtSSN (structure GNN, no MSA; VenusREM backbone): clone github.com/ai4protein/ProtSSN, "
-          "provide WT PDB (FASTBENCH_PDB_DIR). Ensemble ZS scalar -> (n,1).")
+          "provide WT PDB (MLDEX_PDB_DIR). Ensemble ZS scalar -> (n,1).")
 
 
 def _s3f(sequences):
     _need("S3F (Sequence-Structure-Surface, NeurIPS'24): clone github.com/DeepGraphLearning/S3F, "
-          "provide WT PDB + surface mesh (FASTBENCH_PDB_DIR). ZS scalar -> (n,1).")
+          "provide WT PDB + surface mesh (MLDEX_PDB_DIR). ZS scalar -> (n,1).")
 
 
 def _proteinmpnn_probs(sequences):

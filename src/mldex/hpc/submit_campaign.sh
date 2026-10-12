@@ -1,54 +1,33 @@
 #!/usr/bin/env bash
-# ============================================================================
-# Launch the campaign on TU Dresden ZIH. Because the ZIH clusters are SEPARATE
-# Slurm instances (Capella GPU vs Barnard CPU) with their OWN login nodes, you
-# cannot sbatch one from the other and cross-cluster --dependency does NOT work.
-# So the campaign is TWO phases, gated by the shared 'horse' workspace, not by a
-# Slurm dependency:
+# MLDEx - Launch the campaign on TU Dresden ZIH. Because the ZIH clusters are SEPARATE
 #
-#   PHASE 1 (on a Capella login node):   build every embedding cache (GPU)
-#       export FASTBENCH_CONDA_ENV=/data/horse/ws/rasi995g-ALEX_PROJECT/envs/mldex
-#       bash src/mldex/hpc/submit_campaign.sh          # -> submits encode.sbatch
-#
-#   PHASE 2 (on a Barnard login node, AFTER phase 1 finishes):  CPU sweep
-#       export FASTBENCH_CONDA_ENV=/data/horse/ws/rasi995g-ALEX_PROJECT/envs/mldex
-#       SKIP_ENCODE=1 bash src/mldex/hpc/submit_campaign.sh   # -> submits run.sbatch (self-chaining)
-#
-# This script auto-detects which login node you are on and submits the right
-# phase. Caches live in src/mldex/cache/*.npz on the shared workspace, visible
-# from both clusters.
-#
-# Options via env:
-#   FASTBENCH_GRID=my.json   use a custom grid
-#   SKIP_ENCODE=1            skip phase 1 (caches already built) -> submit the sweep
-#   PREFLIGHT_ONLY=1         just print the preflight and exit
-#   FASTBENCH_CLUSTER=capella|barnard   override cluster autodetection
-#   FORCE_RUN=1             submit the sweep even if caches look missing
-#   SHARDS=K                split the sweep across K Barnard nodes (default 20)
-#
-# Multi-node by default: PHASE 1 encodes on 5 Capella GPUs (array in encode.sbatch),
-# PHASE 2 sweeps on 20 Barnard nodes (SHARDS=20). After all sweep shards finish:
-#   python -m mldex.hpc.campaign --merge     # -> one mldex_master.csv
-# ============================================================================
+# Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
+#          across protein fitness landscapes.
+#          https://github.com/Zadak-H/mldex
+# Cite:    SinhaRoy, R.; Tauber, A.; Kuenze, G. Evaluating the Generalizability of
+#          Machine-Learning-Guided Directed Evolution Across Protein Fitness
+#          Landscapes. 2026. See CITATION.cff.
+# License: MIT
+
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
 
 # Use the env's interpreter EXPLICITLY (no `conda activate` — unreliable with two
 # condas on PATH and under `set -u`). PATH prepend makes env binaries (foldseek) win.
 PY="python"
-if [ -n "${FASTBENCH_CONDA_ENV:-}" ]; then
-  if [ ! -x "$FASTBENCH_CONDA_ENV/bin/python" ]; then
-    echo "ERROR: FASTBENCH_CONDA_ENV=$FASTBENCH_CONDA_ENV is not a built conda env."
+if [ -n "${MLDEX_CONDA_ENV:-}" ]; then
+  if [ ! -x "$MLDEX_CONDA_ENV/bin/python" ]; then
+    echo "ERROR: MLDEX_CONDA_ENV=$MLDEX_CONDA_ENV is not a built conda env."
     echo "Build it first (one-time, ~a few GB of downloads; login node is fine):"
-    echo "    bash environment.yml \"$FASTBENCH_CONDA_ENV\" cu124"
+    echo "    bash environment.yml \"$MLDEX_CONDA_ENV\" cu124"
     echo "(use 'cpu' instead of 'cu124' for a sweep-only env). See src/mldex/env/README.md."
     exit 1
   fi
   export PYTHONNOUSERSITE=1     # keep ~/.local out; use the pinned env
-  export PATH="$FASTBENCH_CONDA_ENV/bin:$PATH"
-  PY="$FASTBENCH_CONDA_ENV/bin/python"
+  export PATH="$MLDEX_CONDA_ENV/bin:$PATH"
+  PY="$MLDEX_CONDA_ENV/bin/python"
 else
-  echo "WARN: FASTBENCH_CONDA_ENV not set — using the current env for the preflight."
+  echo "WARN: MLDEX_CONDA_ENV not set — using the current env for the preflight."
   echo "      Build the pinned env with environment.yml before submitting."
 fi
 echo "[submit] python = $("$PY" -c 'import sys; print(sys.executable)')"
@@ -57,15 +36,15 @@ echo "[submit] python = $("$PY" -c 'import sys; print(sys.executable)')"
 if ! "$PY" -c "import numpy, pandas, sklearn, scipy, joblib" 2>/dev/null; then
   echo "ERROR: $PY is missing core deps (numpy/pandas/sklearn/scipy/joblib)."
   echo "The env build likely failed part-way. Rebuild, then retry:"
-  echo "    bash environment.yml \"${FASTBENCH_CONDA_ENV:-<prefix>}\" cu124"
+  echo "    bash environment.yml \"${MLDEX_CONDA_ENV:-<prefix>}\" cu124"
   echo "Not submitting any jobs."
   exit 1
 fi
 
 echo "### PREFLIGHT ###########################################################"
-"$PY" -m mldex.hpc.campaign --preflight ${FASTBENCH_GRID:+--grid "$FASTBENCH_GRID"} || true
+"$PY" -m mldex.hpc.campaign --preflight ${MLDEX_GRID:+--grid "$MLDEX_GRID"} || true
 echo "### ESTIMATE ############################################################"
-"$PY" -m mldex.hpc.campaign --estimate ${FASTBENCH_GRID:+--grid "$FASTBENCH_GRID"} || true
+"$PY" -m mldex.hpc.campaign --estimate ${MLDEX_GRID:+--grid "$MLDEX_GRID"} || true
 echo "########################################################################"
 
 if [ "${PREFLIGHT_ONLY:-0}" = "1" ]; then
@@ -73,7 +52,7 @@ if [ "${PREFLIGHT_ONLY:-0}" = "1" ]; then
 fi
 
 # --- which ZIH cluster is this login node? (Capella=GPU/encode, Barnard=CPU/sweep) ---
-CLUSTER="${FASTBENCH_CLUSTER:-}"
+CLUSTER="${MLDEX_CLUSTER:-}"
 if [ -z "$CLUSTER" ]; then
   HOST="${SLURM_CLUSTER_NAME:-$(hostname -f 2>/dev/null || hostname)}"
   case "$HOST" in
@@ -103,7 +82,7 @@ if [ "${SKIP_ENCODE:-0}" != "1" ]; then
   echo "[submit] watch:  squeue --me       # all 5 array tasks must finish"
   echo "[submit] when it finishes (caches in $CACHE_DIR/*.npz), start PHASE 2 on Barnard:"
   echo "         ssh login1.barnard  &&  cd $(pwd)"
-  echo "         export FASTBENCH_CONDA_ENV=$FASTBENCH_CONDA_ENV"
+  echo "         export MLDEX_CONDA_ENV=$MLDEX_CONDA_ENV"
   echo "         SKIP_ENCODE=1 bash src/mldex/hpc/submit_campaign.sh"
   exit 0
 fi
