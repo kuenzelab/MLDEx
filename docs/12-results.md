@@ -80,7 +80,7 @@ p-values are below 0.0001 at 100, 300 and 400 assays.
 **This survives removing the stopping rule.** The default protocol stops after 10 idle
 cycles, which treats small batches harshly, so the contrast is confounded by construction. A
 separate patience-free arm (4,608 campaigns, every one run to exactly 400 acquired assays)
-reproduces the reversal — +11.6 pp at 100, −11.1 pp at 400 — with a crossover at **224
+reproduces the reversal — +11.6 pp at 100, −11.1 pp at 400 — with a crossover at about **220
 acquired assays**.
 
 `T5_contrasts.csv`, `T5_crossover.csv`, `E5_best_batch_by_budget.csv`, `PAT_contrasts.csv`

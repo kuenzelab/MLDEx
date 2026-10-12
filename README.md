@@ -89,7 +89,7 @@ Every target is a one-line wrapper around the matching script in `scripts/`.
 - **Configuration choice does not transfer.** Picking the best configuration on 15 landscapes
   costs 12.1 pp on the 16th, and no selection rule repairs it.
 - **Budget-level rules do transfer.** The batch-size effect reverses with the assay budget on
-  every landscape, crossing at ~224 acquired assays.
+  every landscape, crossing at about 220 acquired assays.
 - Among the leading combinations, **cost separates them and success does not**: a 180-fold
   spread in compute across 1.3 pp of success.
 
