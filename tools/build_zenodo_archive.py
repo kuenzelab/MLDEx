@@ -80,14 +80,32 @@ def copy_file(src, dst, note, rows):
     return True
 
 
-def tar_dir(src, dst_tar, note, rows):
-    """Tar a directory of cycle logs. Compressed, because they are CSV and they are huge."""
+def tar_dir(src, dst_tar, note, rows, reuse_from=None):
+    """Tar a directory of cycle logs. Compressed, because they are CSV and they are huge.
+
+    Notes:
+        - `reuse_from` copies an identical tarball from a previous build instead of making
+          it again. The release procedure rebuilds the deposit after the DOI is reserved,
+          and re-compressing 2.5 GB of unchanged cycle logs costs minutes every time. Reuse
+          is only safe while the logs have not changed, so it is opt-in.
+    """
     src = pathlib.Path(src)
     if not src.exists():
         print(f"  [skip] {src} not present")
         return
     dst_tar = pathlib.Path(dst_tar)
     dst_tar.parent.mkdir(parents=True, exist_ok=True)
+
+    if reuse_from:
+        cached = pathlib.Path(reuse_from) / dst_tar.name
+        if cached.is_file():
+            shutil.copy2(cached, dst_tar)
+            size = dst_tar.stat().st_size
+            rows.append((str(dst_tar.relative_to(rows.base)), size, sha256(dst_tar),
+                         f"{note} (reused)"))
+            print(f"  reused     {dst_tar.relative_to(rows.base)}  ({size / 1e6:.0f} MB)")
+            return
+
     n = 0
     with tarfile.open(dst_tar, "w:gz", compresslevel=6) as tf:
         for f in sorted(src.rglob("*")):
@@ -156,6 +174,10 @@ def main():
     ap.add_argument("--zip", action="store_true", help="also write <out>.zip")
     ap.add_argument("--no-raw", action="store_true",
                     help="omit the cycle-level logs (2.5 GB); the parquet is still included")
+    ap.add_argument("--reuse-tars", metavar="DIR",
+                    help="copy the cycle-log tarballs from a previous build's run_log/raw/ "
+                         "instead of re-compressing them; only valid while the logs are "
+                         "unchanged")
     a = ap.parse_args()
 
     out = pathlib.Path(a.out).resolve() / f"mldex-v{a.version}"
@@ -187,7 +209,8 @@ def main():
                            ("leipzig", "cycle-level logs, resumed campaign"),
                            ("patience", "cycle-level logs, patience-free arm")):
             tar_dir(ROOT / "results/analysis_input" / name,
-                    out / "run_log" / "raw" / f"{name}.tar.gz", note, rows)
+                    out / "run_log" / "raw" / f"{name}.tar.gz", note, rows,
+                    reuse_from=a.reuse_tars)
 
     print("derived tables")
     copy_tree(ROOT / "results/derived/final", out / "derived",

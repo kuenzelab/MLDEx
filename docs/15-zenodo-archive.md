@@ -21,6 +21,16 @@ to you and invisible in the deposit — the one way this can quietly mislead.
 Add `--no-raw` to omit the cycle-level logs while iterating on the layout; the reduced parquet
 is still included, so the deposit remains usable.
 
+Rebuilding after the DOI is reserved re-compresses 2.5 GB of cycle logs that did not change.
+Skip that:
+
+```bash
+bash scripts/08_build_archive.sh ../out -- \
+    --reuse-tars ../out/mldex-v1.0.0.previous/run_log/raw
+```
+
+Only while the logs are unchanged — it copies the tarballs without re-reading the source.
+
 ## Layout
 
 ```
