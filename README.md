@@ -47,7 +47,7 @@ random    0.0
 Eight campaigns, one library, two representations, two regressors — the whole pipeline at a
 scale you can watch. Nothing in it is a result; see [docs/02-quickstart.md](docs/02-quickstart.md).
 
-## Reproduce the paper
+## Reproduce the results
 
 Every result is a deterministic function of the archived run log — no cluster, no GPU. Fetch
 the log from Zenodo, unpack it into `results/analysis_input/`, then:
