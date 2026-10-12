@@ -25,9 +25,12 @@ Rebuilding after the DOI is reserved re-compresses 2.5 GB of cycle logs that did
 Skip that:
 
 ```bash
-bash scripts/08_build_archive.sh ../out -- \
-    --reuse-tars ../out/mldex-v1.0.0.previous/run_log/raw
+bash scripts/08_build_archive.sh ../out \
+    --reuse-tars ../out/previous/run_log/raw
 ```
+
+`scripts/08_build_archive.sh` passes every argument after the output directory straight to
+`tools/build_zenodo_archive.py`.
 
 Only while the logs are unchanged — it copies the tarballs without re-reading the source.
 
