@@ -109,7 +109,7 @@ troubleshooting, plus the pre-registration and the library selection gate.
 Nothing large is tracked in git. The libraries come from
 [ProteinGym 1.3](https://doi.org/10.5281/zenodo.15293562). The campaign log — 557,143
 campaigns, one row each — and every derived table are archived on Zenodo under
-`10.5281/zenodo.XXXXXXX`, licensed CC BY 4.0. See [docs/03-data.md](docs/03-data.md).
+`10.5281/zenodo.23320790`, licensed CC BY 4.0. See [docs/03-data.md](docs/03-data.md).
 
 ## Citation
 

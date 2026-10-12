@@ -20,7 +20,7 @@ data/
 | artefact | where |
 |---|---|
 | DMS libraries and structures | ProteinGym 1.3, [10.5281/zenodo.15293562](https://doi.org/10.5281/zenodo.15293562) |
-| the campaign run log | Zenodo, `10.5281/zenodo.XXXXXXX` |
+| the campaign run log | Zenodo, `10.5281/zenodo.23320790` |
 
 Override the location with `MLDEX_DATA_DIR` (libraries) and `MLDEX_PDB_DIR` (structures).
 

@@ -14,7 +14,7 @@ bash scripts/00_install.sh && conda activate mldex
 # 2. the libraries (the reduction recomputes per-library thresholds from them)
 bash scripts/01_get_data.sh
 
-# 3. the run log, from Zenodo: 10.5281/zenodo.XXXXXXX
+# 3. the run log, from Zenodo: 10.5281/zenodo.23320790
 #    unpack run_log/ into results/analysis_input/
 
 # 4. reduce, then analyse

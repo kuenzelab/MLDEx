@@ -13,6 +13,10 @@ authors:
     given-names: Georg
     affiliation: "Institute for Drug Discovery, Medical Faculty, University of Leipzig"
 repository-code: "https://github.com/Zadak-H/mldex"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.23320790"
+    description: "The benchmark corpus and derived results"
 license: MIT
 version: 1.0.0
 date-released: 2026-10-12
