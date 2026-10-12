@@ -34,13 +34,24 @@ before its walltime and exits **75**; the sbatch treats that as "requeue me". Be
 campaign's `run_id` is its configuration, the requeued task reads its own partial CSV and
 continues. There is no checkpoint format to get wrong.
 
+From `run_leipzig_cpu.sbatch`, with the time budget set below the walltime so the task has
+room to flush:
+
 ```bash
 #SBATCH --requeue
-MLDEX_TIME_BUDGET_S=$(( SLURM_JOB_TIME_LIMIT_SECONDS - 900 ))
-python -m mldex.hpc.campaign --grid "$GRID" --out "$OUT" --shard "$SLURM_ARRAY_TASK_ID/$K" \
-    --time-budget-s "$MLDEX_TIME_BUDGET_S"
-rc=$?; [[ $rc -eq 75 ]] && scontrol requeue "$SLURM_JOB_ID"
+: "${MLDEX_TIME_BUDGET_S:=72000}"
+
+python -m mldex.hpc.campaign --grid "$GRID" --out "$OUT" \
+    --shard "$MLDEX_SHARD" --time-budget-s "$MLDEX_TIME_BUDGET_S" --no-precompute
+rc=$?
+[ "$rc" -eq 0 ]  && exit 0                      # shard finished
+[ "$rc" -ne 75 ] && exit "$rc"                  # a real failure: do not chain
+# rc == 75: out of time, not out of work. Submit the successor, which resumes from $OUT.
 ```
+
+The `-ne 75` line is the one that matters. A job that chains itself on **any** non-zero exit
+turns one bug into eighty jobs reproducing it; chaining only on 75 means a genuine failure
+stops at the first shard.
 
 **Pre-queue a chain.** `submit_leipzig_cpu.sh` submits each shard plus a dependency chain
 behind it, so a shard that needs ten walltimes does not wait in the queue ten times.
