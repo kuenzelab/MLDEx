@@ -107,36 +107,46 @@ class Rows(list):
         self.base = pathlib.Path(base)
 
 
-def code_snapshot(dst, rows):
-    """Everything git tracks, at HEAD. Not a working-copy copy: the deposit records a commit."""
-    try:
-        files = subprocess.run(["git", "-C", str(ROOT), "ls-files"],
-                               capture_output=True, text=True, check=True).stdout.split()
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        print("  [warn] git unavailable; falling back to the working copy")
-        files = []
-    dst = pathlib.Path(dst)
-    n = 0
-    for rel in files:
-        s = ROOT / rel
-        if not s.is_file():
-            continue
-        d = dst / rel
-        d.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(s, d)
-        rows.append((str(d.relative_to(rows.base)), d.stat().st_size, sha256(d),
-                     "source code"))
-        n += 1
-    print(f"  {n:>5} files  {dst.relative_to(rows.base)}")
-    return n
-
-
 def git_commit():
     try:
         return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
                               capture_output=True, text=True, check=True).stdout.strip()
     except Exception:
         return "unknown"
+
+
+def code_snapshot(dst, rows, commit):
+    """Extract `git archive HEAD`, so the deposit carries a commit and not a working copy.
+
+    Notes:
+        - An earlier version copied the files `git ls-files` names, which is the working
+          copy under a tracked-file filter: uncommitted edits went into the deposit while
+          the deposit claimed to record a commit. `git archive` cannot do that.
+        - The commit is written into code/COMMIT, because a reader holding only the deposit
+          has no other way to find out which commit they are looking at.
+    """
+    dst = pathlib.Path(dst)
+    dst.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar", "HEAD"],
+                              capture_output=True, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+        print(f"  [error] git archive failed: {exc}", file=sys.stderr)
+        raise
+    import io
+    with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tf:
+        tf.extractall(dst)
+    (dst / "COMMIT").write_text(commit + "\n")
+
+    n = 0
+    for f in sorted(dst.rglob("*")):
+        if not f.is_file():
+            continue
+        rows.append((str(f.relative_to(rows.base)), f.stat().st_size, sha256(f),
+                     "source code"))
+        n += 1
+    print(f"  {n:>5} files  {dst.relative_to(rows.base)}  (commit {commit[:12]})")
+    return n
 
 
 def main():
@@ -155,8 +165,9 @@ def main():
     out.mkdir(parents=True)
     rows = Rows(out)
 
-    print("code")
-    code_snapshot(out / "code", rows)
+    commit = git_commit()
+    print(f"code (commit {commit[:12]})")
+    code_snapshot(out / "code", rows, commit)
 
     print("data")
     copy_tree(ROOT / "data" / "libraries", out / "data" / "libraries",
@@ -211,7 +222,7 @@ def main():
 
     total = sum(r[1] for r in rows)
     print(f"\n{len(rows)} files, {total / 1e9:.2f} GB -> {out}")
-    print(f"commit {git_commit()}")
+    print(f"commit {commit}")
 
     if a.zip:
         archive = shutil.make_archive(str(out), "zip", root_dir=out.parent,
