@@ -38,7 +38,6 @@ import numpy as np
 
 from .embeddings import RESIDUE_PROVIDERS, register_embedding
 
-
 def wt_consensus(sequences, sample=5000):
     """Reference sequence = per-column plurality AA (from a sample; WT dominates)."""
     seqs = sequences if len(sequences) <= sample else sequences[:sample]
@@ -52,7 +51,6 @@ def wt_consensus(sequences, sample=5000):
         for i, a in enumerate(s):
             cols[i][a] += 1
     return "".join(c.most_common(1)[0][0] for c in cols)
-
 
 def reference_wt(sequences):
     """Authoritative WT for the library.
@@ -75,10 +73,8 @@ def reference_wt(sequences):
             pass
     return wt_consensus(sequences)
 
-
 def _mut_positions(s, wt):
     return [i for i, (a, b) in enumerate(zip(s, wt)) if a != b]
-
 
 def make_site(base, delta=False):
     """Build a site/delta pooling encoder over a registered residue provider."""
@@ -111,11 +107,9 @@ def make_site(base, delta=False):
         return out
     return encode
 
-
 SITE_BASES = ["one_hot", "georgiev", "blosum62", "physchem", "kidera",
               "esm2_t33_650M", "prot_t5", "prost_t5", "esmc_600m", "ankh_base",
               "slae"]
-
 
 def register_site_variants():
     for b in SITE_BASES:

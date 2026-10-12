@@ -14,7 +14,6 @@ Run them in order the first time.
 | `03_run_campaign.sh` | a campaign grid, locally or as one shard | asks before starting |
 | `04_reduce.sh` | cycle logs → one row per campaign | |
 | `05_analysis.sh` | → every analysis result in `results/derived/final` | |
-| `06_build_archive.sh` | assemble the Zenodo deposit | |
 
 **There is no figure stage and no cluster stage.** Nothing here imports matplotlib, and no
 result depends on a plot. `03_run_campaign.sh` shards and resumes on its own, so it is the

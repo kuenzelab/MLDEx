@@ -40,7 +40,7 @@ substitution scans — which is the design the paper already flags as a limitati
 thing the expansion exists to fix.
 
 **Source pinning.** All five come from ProteinGym, archive
-`DMS_ProteinGym_substitutions.zip`, MD5 recorded in the manuscript. The local reference
+`DMS_ProteinGym_substitutions.zip`, MD5 recorded in `config/libraries.yaml`. The local reference
 table lists per-assay `ProteinGym_version` of 0.1 or 1.0 (the release each assay entered),
 not 1.3; the 1.3 pin refers to the archive. Worth confirming before the expansion pins a
 release for 16 libraries.

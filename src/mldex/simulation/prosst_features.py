@@ -33,17 +33,14 @@ _LOGP_CACHE = {}
 _SST_CACHE = {}
 _LM = {}
 
-
 def _repo_dir():
     return os.environ.get("MLDEX_PROSST_DIR") or os.path.join(
         os.path.dirname(os.path.dirname(__file__)), "tools", "ProSST")
-
 
 def _shim_biotite():
     import biotite.structure as bs
     if not hasattr(bs, "filter_backbone") and hasattr(bs, "filter_peptide_backbone"):
         bs.filter_backbone = bs.filter_peptide_backbone
-
 
 def _structure_tokens(pdb_path):
     repo = _repo_dir()
@@ -61,7 +58,6 @@ def _structure_tokens(pdb_path):
     sst = (r0.get("2048_sst_seq") or r0.get("sst_seq")) if isinstance(r0, dict) else res
     return list(sst)
 
-
 def _load_lm(device):
     if "m" not in _LM:
         from transformers import AutoModelForMaskedLM, AutoTokenizer
@@ -70,7 +66,6 @@ def _load_lm(device):
                                                      trust_remote_code=True).eval().to(device)
         _LM["m"] = (tok, model)
     return _LM["m"]
-
 
 def backbone_logp(pdb_path, wt_sequence, device=None):
     """Per-position ProSST log-probs (L, 20) over the 20 AAs for one protein."""
@@ -91,7 +86,6 @@ def backbone_logp(pdb_path, wt_sequence, device=None):
     vocab = tok.get_vocab()
     idx = [vocab[a] for a in AA]
     return logits[:, idx].cpu().numpy().astype(np.float32)
-
 
 def encode(sequences):
     from .structures import pdb_path

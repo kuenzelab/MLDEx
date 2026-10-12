@@ -33,7 +33,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CFG = ROOT / "config"
 
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(CFG / "campaign_mldex16.json"))
@@ -59,7 +58,6 @@ def main() -> int:
         "n_gain": d["n_gain"],
         "acquisitions": d["acquisitions"],
         "seeds": d["seeds"],
-        # pre-registration 3.2: no stability prefilter on any library, uniform seeding.
         "delta_excl": [999.0],
         "start": ["uniform"],
         "hpo_every": [fac["hpo"]["every_n_cycles"]],
@@ -79,7 +77,6 @@ def main() -> int:
     print(f"  delta_excl={grid['delta_excl']} (no prefilter), start={grid['start']}")
     print(f"wrote {args.out}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

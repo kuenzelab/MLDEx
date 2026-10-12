@@ -38,7 +38,6 @@ import pandas as pd
 MODELS = ["linear", "ridge", "elastic_net", "svr", "rf", "lightgbm", "xgboost", "mlp"]
 BUDGETS = [("prim_at_100", 100), ("prim_at_200", 200), ("prim_at_400", 400)]
 
-
 def build(runs):
     """Mean success per representation, regressor and landscape, at each budget."""
     d = runs[(runs["acquisition"] == "greedy") & (~runs["prim_at_start"])
@@ -50,7 +49,6 @@ def build(runs):
         t["assays"] = A
         rows.append(t)
     return pd.concat(rows, ignore_index=True)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -70,7 +68,6 @@ def main():
           f"regressors x {long['dataset'].nunique()} landscapes x "
           f"{long['assays'].nunique()} budgets")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

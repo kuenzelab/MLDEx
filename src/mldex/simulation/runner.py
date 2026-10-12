@@ -59,9 +59,7 @@ CYCLE_COLS = ["cycle", "n_remaining", "best_known_before", "best_known_after",
               "pool_spearman", "best_true_remaining", "normalized_regret"]
 MASTER_COLS = ID_COLS + RUN_COLS + CYCLE_COLS
 
-
 DEFAULT_N_CANCEL = 10
-
 
 def build_grid(g):
     """Expand a campaign dict into one row per scenario.
@@ -88,7 +86,6 @@ def build_grid(g):
         rows.append(d)
     return rows
 
-
 def _env(name: str, default: str) -> str:
     """Read MLDEX_<name>, falling back to the legacy MLDEX_<name>.
 
@@ -97,12 +94,10 @@ def _env(name: str, default: str) -> str:
     """
     return os.environ.get(f"MLDEX_{name}", os.environ.get(f"MLDEX_{name}", default))
 
-
 from collections import OrderedDict
 
 _MATRIX_CACHE = OrderedDict()
 _MATRIX_CACHE_MAX = max(1, int(_env("MATRIX_CACHE_MAX", "2")))
-
 
 def _load(dataset, embedding):
     """Per-worker LRU-cached matrix load (bounded; see _MATRIX_CACHE note)."""
@@ -117,7 +112,6 @@ def _load(dataset, embedding):
         _MATRIX_CACHE.popitem(last=False)
     return val
 
-
 def _precompute_caches(grid):
     """Build every (dataset, embedding) cache once, skipping any that fail to
     provision (missing weights/tools) so the campaign still starts and runs the
@@ -128,7 +122,6 @@ def _precompute_caches(grid):
                 encode_cached(ds, emb)
             except Exception as e:
                 print(f"[precompute] skip {ds} x {emb}: {type(e).__name__}: {e}", flush=True)
-
 
 def _run_one(sc, n_cycles):
     """Run a single scenario; return the run result incl. per-cycle trajectory."""
@@ -157,7 +150,6 @@ def _run_one(sc, n_cycles):
                 "wall_s": round(time.time() - t0, 2), "uncertainty_source": "",
                 "library_max": float("nan"), "n_library": 0, "trajectory": []}
 
-
 def _to_long_rows(result):
     """Flatten one run result into per-cycle rows (denormalised run-level fields).
 
@@ -174,17 +166,11 @@ def _to_long_rows(result):
         rows.append({**base, **{col: c.get(col, float("nan")) for col in CYCLE_COLS}})
     return rows
 
-
 def run_grid(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40, resume=True, precompute=True):
     os.makedirs(RESULTS_DIR, exist_ok=True)
     scenarios = build_grid(grid)
     done = _completed_run_ids(out_csv) if resume else set()
     todo = [s for s in scenarios if s["run_id"] not in done]
-    # Longest-processing-time first. Costs here span 4,341x, so the order decides how much
-    # of the allocation the tail wastes: at 512 cores a 5,000-task arm runs at 83%
-    # utilisation in grid order and 99% longest-first, a 20,000-task arm 95% -> 100%. The
-    # full 580k-run grid is near 100% either way, so this matters for the ARMS, not the
-    # main campaign. Disable with MLDEX_ORDER=grid.
     try:
         from .cost_model import order_longest_first
         todo = order_longest_first(todo)
@@ -212,7 +198,6 @@ def run_grid(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40, resume=True, pre
           f"{len(results)/max(dt,1e-9)*60:.0f} runs/min) -> {out_csv}")
     return out_csv
 
-
 def _append_rows(results, out_csv):
     """Flatten run results to long rows and append to the master CSV."""
     long_rows = [row for res in results for row in _to_long_rows(res)]
@@ -220,7 +205,6 @@ def _append_rows(results, out_csv):
     header = not os.path.exists(out_csv)
     df.to_csv(out_csv, mode="a", header=header, index=False)
     return len(long_rows)
-
 
 def _completed_run_ids(out_csv):
     """Return completed IDs from this shard plus an optional campaign-wide index.
@@ -240,13 +224,11 @@ def _completed_run_ids(out_csv):
             done.update(pd.read_csv(path, usecols=["run_id"])["run_id"].dropna().astype(str))
     return done
 
-
 @lru_cache(maxsize=4)
 def _load_shard_manifest(path):
     with open(path) as fh:
         manifest = json.load(fh)
     return int(manifest["k"]), manifest["assignments"]
-
 
 def _in_shard(run_id, shard, scenario=None):
     """True if this scenario belongs to shard (i, K).
@@ -287,26 +269,12 @@ def _in_shard(run_id, shard, scenario=None):
     if key is not None and int(hashlib.md5(key.encode()).hexdigest(), 16) % K != i:
         return False
 
-    # Optional SECOND-LEVEL split, MLDEX_SUBSHARD="j/M", applied on top of the shard
-    # assignment rather than instead of it.
-    #
-    # `matrix` mode balances by matrix group, and groups differ in cost by ~100x: the
-    # GB1pairs/HIS7 wide-descriptor groups (536,962 x 8,960) dominate whichever shard
-    # draws them. Measured mid-campaign, the slowest shard needed ~94 h while the
-    # aggregate remaining work was only ~11 h of node-time -- an 8x makespan penalty from
-    # imbalance alone. Re-running with a different K is NOT a fix: assignment is
-    # md5(key) % K, so changing K reshuffles every scenario and discards completed work.
-    #
-    # Sub-sharding splits one straggler's OWN scenarios M ways by run id, leaving every
-    # other shard's assignment bit-identical. Each sub-shard writes its own CSV and
-    # resumes from a copy of the parent's, so nothing already computed is recomputed.
     sub = os.environ.get("MLDEX_SUBSHARD", "").strip()
     if sub:
         j, M = (int(x) for x in sub.split("/"))
         if int(hashlib.md5(run_id.encode()).hexdigest(), 16) % M != j:
             return False
     return True
-
 
 def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
                  time_budget_s=None, chunk_size=64, precompute=True, verbose=True,
@@ -359,13 +327,6 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
     ran = 0
     buf = []
     flush_every = max(1, chunk_size)
-    # DEFAULT 1, not joblib's 8. With a batch of 8 the whole remaining queue is
-    # pre-dispatched in batches, so workers that finish early have nothing left to take
-    # while a few grind through batches containing a slow run. Measured on this project at
-    # 2 of 10 workers busy and 19% of available core-hours used, with run costs spanning
-    # 0.2 s to 280 s. The HPC campaign never set this and ran on the old default throughout,
-    # which is consistent with the straggler tail that was worked around by tripling
-    # cpus-per-task rather than fixed.
     _bs = max(1, int(_env("BATCH_SIZE", "1")))
     gen = Parallel(n_jobs=n_jobs, backend="loky", verbose=0,
                    batch_size=_bs, return_as="generator_unordered")(
@@ -376,8 +337,6 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
         ran += 1
         elapsed = time.time() - t0
         budget_reached = time_budget_s is not None and elapsed >= time_budget_s
-        # Check the budget for every completed scenario. A long tail can otherwise keep a
-        # partial buffer in flight past Slurm walltime and turn a resumable stop into TIMEOUT.
         if len(buf) >= flush_every or budget_reached:
             nbuf = len(buf)
             nrows = _append_rows(buf, out_csv); buf = []
@@ -400,12 +359,10 @@ def run_campaign(grid, out_csv=DEFAULT_CSV, n_jobs=-1, n_cycles=40,
               flush=True)
     return {"complete": remaining == 0, "ran": ran, "remaining": remaining}
 
-
 def _run_level(csv):
     """One row per run (run-level fields are constant across a run's cycle rows)."""
     df = pd.read_csv(csv)
     return df.sort_values("cycle").drop_duplicates("run_id", keep="last")
-
 
 def summarize(csv=DEFAULT_CSV):
     runs = _run_level(csv)
@@ -416,7 +373,6 @@ def summarize(csv=DEFAULT_CSV):
     print("\n=== success ratio by acquisition ===")
     print(runs.groupby("acquisition")["success"].mean().round(3).sort_values(ascending=False).to_string())
     print(f"\nmean wall/run: {runs['wall_s'].mean():.2f}s | total runs: {len(runs)}")
-
 
 LIGHT_DEMO = dict(
     datasets=["YAP1"],
@@ -434,7 +390,6 @@ DEMO_GRID = dict(
     seeds=[42, 43, 44], delta_excl=[999.0], start=["ddg"], hpo_every=[0],
 )
 
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description="mldex parallel MLDE grid runner")
     ap.add_argument("--demo", action="store_true", help="light sub-minute showcase grid")
@@ -450,7 +405,6 @@ def main(argv=None):
     run_grid(grid, out_csv=args.out, n_jobs=args.n_jobs, n_cycles=args.n_cycles)
     summarize(args.out)
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -34,12 +34,9 @@ tutorial; this is the reference.
 |---|---|
 | [11 — Repository map](11-repository-map.md) | what every directory and script is for |
 | [12 — Troubleshooting](12-troubleshooting.md) | the failures you are most likely to hit |
-| [13 — Zenodo archive](13-zenodo-archive.md) | what is deposited, and how to rebuild the deposit |
 | [Pre-registration](preregistration.md) | the analysis plan, fixed before the campaign ran |
 | [Library selection gate](library-selection-gate.md) | why these 16 libraries and not others |
 | [Library verification](library-verification.md) | each library checked against ProteinGym 1.3 |
-| [Zenodo deposit README](zenodo-readme.md) | the landing text shipped with the deposit |
-| [Changelog](changelog.md) | every change, every bug found, and what it cost |
 
 ## Conventions used throughout
 

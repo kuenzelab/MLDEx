@@ -28,8 +28,7 @@ import numpy as np
 import pandas as pd
 
 MODELS_ANALYSED = ["linear", "ridge", "elastic_net", "svr", "rf", "lightgbm", "xgboost", "mlp"]
-DESIGNED = 557_171          # non-GP grid size, config/campaign_mldex16_nongp.json
-
+DESIGNED = 557_171
 
 def main():
     ap = argparse.ArgumentParser()
@@ -40,7 +39,6 @@ def main():
     r = pd.read_parquet(a.runs)
     rep = {}
 
-    # ---- completeness
     rep["rows_in_log"] = len(r)
     rep["designed_non_gp"] = DESIGNED
     rep["absent_from_log"] = DESIGNED - len(r)
@@ -55,7 +53,6 @@ def main():
     rep["terminal_status"] = {k: int(v) for k, v in r["final_status"].value_counts().items()}
     rep["runs_without_outcome"] = int(r["final_status"].isna().sum())
 
-    # ---- the two analysed populations
     gp = r[r["model"] == "gaussian_process"]
     ng = r[r["model"] != "gaussian_process"]
     rep["gaussian_process_runs_excluded"] = len(gp)
@@ -64,7 +61,6 @@ def main():
     rep["analysed_configuration_comparisons"] = int((~ng["prim_at_start"]).sum())
     rep["guided_eligible"] = int(((~ng["prim_at_start"]) & (ng["acquisition"] != "random")).sum())
 
-    # ---- is any cell systematically missing?
     cells = (ng.groupby(["dataset", "embedding", "model"]).size()
              .rename("n").reset_index())
     full = cells["n"].max()
@@ -82,15 +78,11 @@ def main():
         worst = thin.sort_values("n").head(5)
         rep["thinnest_cells"] = worst.to_dict("records")
 
-    # ---- unit of analysis: campaigns are not independent landscapes
     rep["campaigns_per_landscape_median"] = int(ng.groupby("dataset").size().median())
     rep["scenarios"] = int(ng.groupby(["dataset", "n_start", "n_gain", "seed"]).ngroups)
     rep["independent_landscapes"] = int(ng["dataset"].nunique())
 
-    # ---- headline estimates, recomputed with a landscape bootstrap
     el = ng[~ng["prim_at_start"]]
-    # the manuscript's configuration contrasts are computed on the guided arms only; the
-    # random arm is a comparator, not a configuration, and including it dilutes the contrast
     guided = el[el["acquisition"] != "random"]
     rng = np.random.default_rng(11)
 
@@ -171,7 +163,6 @@ def main():
           f"{len(chk) - len(bad)}/{len(chk)}")
     if len(bad):
         print(bad[["finding", "manuscript_pp", "ci_lo_pp", "ci_hi_pp"]].round(2).to_string(index=False))
-
 
 if __name__ == "__main__":
     main()

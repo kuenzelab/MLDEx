@@ -29,12 +29,10 @@ AA = "ACDEFGHIKLMNPQRSTVWY"
 _LOGP_CACHE = {}
 _MODEL = {}
 
-
 def _shim_biotite():
     import biotite.structure as bs
     if not hasattr(bs, "filter_backbone") and hasattr(bs, "filter_peptide_backbone"):
         bs.filter_backbone = bs.filter_peptide_backbone
-
 
 def _load_model(device):
     if "m" not in _MODEL:
@@ -42,7 +40,6 @@ def _load_model(device):
         model, alphabet = esm.pretrained.esm_if1_gvp4_t16_142M_UR50()
         _MODEL["m"] = (model.eval().to(device), alphabet)
     return _MODEL["m"]
-
 
 def backbone_logp(pdb_path, chain="A", device=None):
     """Per-position backbone-conditioned AA log-probs (L, 20) + WT sequence."""
@@ -61,7 +58,6 @@ def backbone_logp(pdb_path, chain="A", device=None):
     lp = torch.log_softmax(logits, dim=1)[0]
     idx = [alphabet.get_idx(a) for a in AA]
     return lp[idx].T.cpu().numpy().astype(np.float32), wt
-
 
 def encode(sequences):
     from .structures import pdb_path

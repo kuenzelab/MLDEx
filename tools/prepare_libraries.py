@@ -34,7 +34,6 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", required=True, help="directory holding the unzipped download")
@@ -69,8 +68,6 @@ def main():
             continue
         shutil.copyfile(src, out_lib / f"{name}.csv")
 
-        # The structure is named by the protein, not the assay: the first two
-        # underscore-separated fields of the DMS identifier.
         uniprot = "_".join(dms_id.split("_")[:2])
         pdb = pdb_dir / f"{uniprot}.pdb"
         if pdb.exists():
@@ -87,7 +84,6 @@ def main():
         return 1
     print(f"\n[prepare] {len(spec['libraries'])} libraries ready in {out_lib}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

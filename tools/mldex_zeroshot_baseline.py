@@ -40,7 +40,6 @@ BUDGETS = (100, 200, 400, 1000)
 ENCODERS = ("proteinmpnn_probs", "esm_if1")
 _MUT = re.compile(r"^([A-Za-z])(\d+)([A-Za-z*])$")
 
-
 def positions(mutant):
     out = []
     for tok in str(mutant).split(":"):
@@ -48,7 +47,6 @@ def positions(mutant):
         if m:
             out.append(int(m.group(2)))
     return out
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -62,7 +60,7 @@ def main():
     for lib in libs:
         df = load_dataset(lib)
         raw = pd.read_csv(os.path.join(ROOT, "data", "libraries", f"{lib}.csv"))
-        if len(raw) != len(df):            # load_dataset drops ragged rows; realign on mutant
+        if len(raw) != len(df):
             raw = raw.set_index("mutant").reindex(df["mutant"]).reset_index()
         y = df["Norm_Score_1"].to_numpy()
         thr = np.sort(y)[::-1][int(np.ceil(len(y) / 1000)) - 1]
@@ -83,8 +81,6 @@ def main():
             if good.sum() < 100:
                 continue
             rho = spearmanr(score[good], y[good]).correlation
-            # screen the top A of the zero-shot ranking; both directions are reported because
-            # the sign of a log-probability score against fitness is not fixed a priori
             order_hi = np.argsort(-np.where(good, score, -np.inf))
             order_lo = np.argsort(np.where(good, score, np.inf))
             rec = dict(dataset=lib, encoder=enc, n=len(df), n_targets=int(is_target.sum()),
@@ -100,7 +96,6 @@ def main():
     T.to_csv(a.out, index=False)
     print(T.groupby("encoder")[["spearman"] + [f"zs_hi_{A}" for A in BUDGETS]
                                + [f"screen_{A}" for A in BUDGETS]].mean().round(3).to_string())
-
 
 if __name__ == "__main__":
     main()

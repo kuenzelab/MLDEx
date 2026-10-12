@@ -102,5 +102,5 @@ Language-model and structure-based features need a GPU and the relevant checkpoi
 ## What is not in git
 
 Nothing large. No CSV, parquet, npy, PDF or log is tracked. The run log and the derived tables
-are on Zenodo ([13 — Zenodo archive](13-zenodo-archive.md)); the libraries come from
+are on Zenodo (`10.5281/zenodo.XXXXXXX`); the libraries come from
 ProteinGym. `data/` holds a pointer file and nothing else.

@@ -26,7 +26,6 @@ never fatal.
 import os
 import sys
 
-
 def _bases(name):
     """Strip site:/delta:/concat: wrappers -> the underlying embedding base name(s)."""
     for p in ("site:", "delta:"):
@@ -38,7 +37,6 @@ def _bases(name):
             out += _bases(x)
         return out
     return [name]
-
 
 HF = {
     "prost_t5":    "Rostlab/ProstT5",
@@ -56,7 +54,6 @@ ESM = {
 ANKH = {"ankh_base": "base", "ankh_large": "large"}
 LOCAL = {"proteinmpnn_probs"}
 SDK = {"esmc_600m", "esmc_300m", "esm3_open"}
-
 
 def main():
     grid_path = os.environ.get("MLDEX_GRID") or None
@@ -135,7 +132,6 @@ def main():
         return 1
     print("[prefetch] all required weights are local — the offline encode can run.")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

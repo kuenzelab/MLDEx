@@ -71,9 +71,9 @@ small. Size the tail from the per-run worst case, not from the mean of what comp
 root, or use `scripts/05_analysis.sh`.
 
 **The audit disagrees with a number in the paper.**
-Take it seriously — that is what it is for. When this happened during revision, the cause was
-the audit pooling the random arm and using marginal means where the manuscript used matched
-cells. One of the two is wrong, and it is not always the paper.
+Take it seriously — that is what it is for. It has happened, and the cause was the audit
+pooling the random arm and using marginal means where the reported figure used matched
+cells. One of the two is wrong, and it is not always the reported one.
 
 ## Still stuck
 

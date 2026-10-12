@@ -26,7 +26,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 
-
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -55,7 +54,6 @@ def main(argv=None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(merged, indent=2, sort_keys=True) + "\n")
 
-    # The published-corpus layers, for a difference report.
     sys.path.insert(0, str(ROOT / "src"))
     try:
         from mldex.simulation.extras import ESMC_LAYERS as PUBLISHED
@@ -81,7 +79,6 @@ def main(argv=None) -> int:
               f"\nit resumes, so finished libraries are not recomputed.", file=sys.stderr)
         return 1
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

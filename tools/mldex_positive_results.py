@@ -45,9 +45,8 @@ from mldex_final_tables import load  # noqa: E402
 
 RNG = np.random.default_rng(20261009)
 GRID = np.arange(10, 1001, 10)
-QUANTILE = 0.10          # "top decile" for the frequency-of-excellence rule
+QUANTILE = 0.10
 CHEAP_CPU_H = 0.05
-
 
 def success_at(d, A):
     """Share of runs that reached the primary target within A acquired assays."""
@@ -58,16 +57,13 @@ def success_at(d, A):
     reach[d["n_gain"] * 40 < A] = np.nan
     return reach.mean()
 
-
 def balanced_curve(d):
     return np.array([np.mean([success_at(x, A) for _, x in d.groupby("dataset")])
                      for A in GRID])
 
-
 def first_budget(curve, level):
     i = np.argmax(curve >= level)
     return int(GRID[i]) if curve.max() >= level else None
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -83,7 +79,6 @@ def main():
     dens = (thr["n_prim_targets"] / thr["n_loaded"]).mean()
     info["target_density_mean"] = float(dens)
 
-    # ---------------- P1 guidance premium
     curves = {acq: balanced_curve(el[el["acquisition"] == acq])
               for acq in ("greedy", "ei", "random")}
     curves["random_analytic"] = 1 - (1 - dens) ** GRID
@@ -109,7 +104,6 @@ def main():
     info["greedy_budget_50"] = first_budget(g, 0.5)
     info["random_budget_50"] = first_budget(rd, 0.5)
 
-    # per-landscape fold at 400, and the unanimity statement
     t = el.groupby(["dataset", "acquisition"])["prim_at_400"].mean().unstack()
     t["fold"] = t["greedy"] / t["random"]
     t.to_csv(f"{a.out}/P1_guidance_by_library.csv")
@@ -118,7 +112,6 @@ def main():
     info["guidance_fold_min"] = float(t["fold"].min())
     info["guidance_fold_max"] = float(t["fold"].max())
 
-    # ---------------- P2 selection strategies, P3 recovery
     gr = el[(el["acquisition"] == "greedy") & (el["embedding"] != "esmc_600m")].copy()
     gr["combo"] = gr["embedding"] + "+" + gr["model"]
     cost = runs.groupby(["embedding", "model"])["wall_s"].mean() / 3600
@@ -162,7 +155,6 @@ def main():
                 pick_rows.append(dict(budget=tag, strategy=name, held_out=h, pick=p, rank=rr))
         rec_rows.append(dict(budget=tag, oracle=oracle, median_combo=median_combo,
                              worst_combo=per.min().mean(), n_combos=n))
-        # the configuration the frequency rule selects on all 16 landscapes
         best = (rk <= n * QUANTILE).sum(axis=1).idxmax()
         info[f"freq_pick_{tag}"] = best
         info[f"freq_pick_{tag}_cost"] = float(cost.get(best, np.nan))
@@ -182,7 +174,6 @@ def main():
                                     "modal_pick"]].round(3).to_string(index=False))
     print(json.dumps({k: v for k, v in info.items() if "fold" in k or "budget" in k or "freq" in k},
                      indent=2, default=float))
-
 
 if __name__ == "__main__":
     main()

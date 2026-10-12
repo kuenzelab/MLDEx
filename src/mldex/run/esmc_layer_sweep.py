@@ -47,12 +47,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "src"))
 
-
 def _spearman(a, b) -> float:
     from scipy.stats import spearmanr
     r = spearmanr(a, b).correlation
     return float(r) if np.isfinite(r) else -1.0
-
 
 def sweep_library(name: str, layers: list[int], n_probe: int, seed: int,
                   model: str = "esmc_600m") -> dict:
@@ -68,8 +66,6 @@ def sweep_library(name: str, layers: list[int], n_probe: int, seed: int,
     from mldex.simulation.extras import _esm_c_residues
 
     df = load_dataset(name)
-    # load_dataset returns ['mutant', 'seq', 'Norm_Score_1', 'ddg']; there is no 'y'
-    # column, which is what this asked for until it failed on the first library.
     ycol = "Norm_Score_1" if "Norm_Score_1" in df.columns else "y"
     rng = np.random.default_rng(seed)
     idx = rng.choice(len(df), min(n_probe, len(df)), replace=False)
@@ -78,14 +74,8 @@ def sweep_library(name: str, layers: list[int], n_probe: int, seed: int,
 
     out = {}
     for L in layers:
-        # The encoder resolves its layer from the environment (MLDEX_ESMC_LAYER wins
-        # over the per-library map), so the sweep sets it per iteration rather than
-        # threading a parameter the encoder does not accept.
         os.environ["MLDEX_ESMC_LAYER"] = str(L)
         os.environ["MLDEX_ESMC_LAYER"] = str(L)
-        # _esm_c_residues returns a GENERATOR yielding one (L_i, d) array per sequence,
-        # with L_i varying by sequence -- so it neither stacks into an array directly nor
-        # mean-pools along an axis. Pool each sequence's residues, then stack to (n, d).
         X = np.asarray([np.asarray(r, dtype=np.float32).mean(axis=0)
                         for r in _esm_c_residues(model)(seqs)], dtype=np.float32)
         scores = []
@@ -95,7 +85,6 @@ def sweep_library(name: str, layers: list[int], n_probe: int, seed: int,
         out[L] = float(np.mean(scores))
         print(f"    layer {L:3d}  held-out rho = {out[L]:+.4f}", flush=True)
     return out
-
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -113,8 +102,6 @@ def main(argv=None) -> int:
     libs = yaml.safe_load((ROOT / "config" / "libraries.yaml").read_text())
     names = args.libraries or [e["name"] for e in libs["libraries"]]
 
-    # ESMC_LAYERS in extras.py is the per-library CHOSEN layer from the published corpus,
-    # not a layer count -- reading it as a count is a mistake this script made once.
     N_LAYERS = {"esmc_600m": 36, "esmc_300m": 30}
     layers = args.layers or list(range(N_LAYERS.get(args.model, 0)))
     if not layers:
@@ -148,7 +135,6 @@ def main(argv=None) -> int:
         print("INCOMPLETE: rerun to finish the remaining libraries (results are resumed).")
         return 1
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

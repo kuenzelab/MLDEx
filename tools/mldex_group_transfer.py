@@ -43,7 +43,6 @@ GROUPS = {
 RNG = np.random.default_rng(606)
 NBOOT = 2000
 
-
 def gaps(per, grouping, quantile=0.10):
     """Per-fold (pooled - held out) for the leaderboard rule and the top-decile rule."""
     pooled = per.mean(axis=1)
@@ -68,12 +67,10 @@ def gaps(per, grouping, quantile=0.10):
     g["freq_gap"] = g["freq_pooled"] - g["freq_held"]
     return g
 
-
 def boot_ci(v):
     v = np.asarray(v, float)
     bs = [np.mean(RNG.choice(v, len(v), replace=True)) for _ in range(NBOOT)]
     return v.mean(), np.percentile(bs, 2.5), np.percentile(bs, 97.5)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -108,7 +105,6 @@ def main():
     print(S.round(2).to_string(index=False))
     print("\nscheme folds: landscape=16, protein=14 (GB1 pair, ParD3 pair merged), "
           "study=13 (also STAB1+STAB2)")
-
 
 if __name__ == "__main__":
     main()

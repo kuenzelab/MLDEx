@@ -24,27 +24,21 @@ import os
 
 _REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 
-
 def _dir(name: str, default: str) -> str:
     return os.environ.get(f"MLDEX_{name}",
                           os.environ.get(f"MLDEX_{name}", default))
-
 
 PDB_DIR = _dir("PDB_DIR", os.path.join(_REPO, "data", "structures"))
 CIF_DIR = _dir("CIF_DIR", os.path.join(_REPO, "data", "structures", "cif"))
 MSA_DIR = _dir("MSA_DIR", os.path.join(_REPO, "data", "structures", "msa"))
 
-
 def pdb_path(dataset):
     return os.path.join(PDB_DIR, f"{dataset}.pdb")
-
 
 def cif_path(dataset):
     return os.path.join(CIF_DIR, f"{dataset}.cif")
 
-
 _MSA_EXTS = (".a3m", ".a2m", ".fasta", ".fa")
-
 
 def msa_path(dataset):
     """First existing MSA for `dataset`, trying each accepted extension.

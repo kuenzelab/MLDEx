@@ -12,15 +12,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# MLDEX_DATA_DIR names the LIBRARIES directory everywhere else, so this script must not
-# reuse it for the directory above: doing so would nest data/libraries/libraries under a
-# configuration that works correctly for every other script.
 DATA="${MLDEX_DATA_ROOT:-$ROOT/data}"
 RAW="$DATA/raw"
 
-# ProteinGym 1.3, the release the whole campaign was run against. Pinning the Zenodo record
-# rather than the project's latest download link is deliberate: a later release renumbers
-# assays, and the library set was chosen against the 1.3 catalogue.
 REC=15293562
 BASE="https://zenodo.org/api/records/$REC/files"
 

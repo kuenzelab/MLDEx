@@ -14,7 +14,7 @@ bash scripts/00_install.sh && conda activate mldex
 # 2. the libraries (the reduction recomputes per-library thresholds from them)
 bash scripts/01_get_data.sh
 
-# 3. the run log, from Zenodo -- see docs/13-zenodo-archive.md
+# 3. the run log, from Zenodo: 10.5281/zenodo.XXXXXXX
 #    unpack run_log/ into results/analysis_input/
 
 # 4. reduce, then analyse
@@ -31,10 +31,10 @@ make reproduce
 **This has been verified.** Re-running the two stages on the archived log returns 90 of the
 91 derived files byte for byte; the 91st differs in the sixteenth significant digit of one
 bootstrap confidence bound, a floating-point summation-order artefact. The audit agrees with
-the manuscript on all four headline estimates.
+the reported values on all four headline estimates.
 
 **Figures are not part of this**, and are not part of this repository. No result depends on
-a plot and nothing in the chain imports matplotlib; the figures in the Zenodo deposit are a
+a plot and nothing in the chain imports matplotlib. Any figures accompanying the paper are a
 manuscript artefact.
 
 Two things do not rebuild from the log alone, and both ship with the archive:
@@ -116,5 +116,5 @@ ProteinGym 1.3 ──► data/libraries/*.csv
                                         results/derived/final/*.csv
 ```
 
-Everything below that line — figures, the manuscript's LaTeX macros — is optional and lives
-outside `scripts/`.
+Anything past that line — figures, a paper — is built elsewhere and is not part of this
+repository.

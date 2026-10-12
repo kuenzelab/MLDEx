@@ -35,7 +35,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mldex.simulation.mlde import MLDEConfig, run_mlde          # noqa: E402
 from mldex.simulation.acquisition import ACQUISITIONS           # noqa: E402
 
-
 def synthetic_library(n=600, d=16, seed=0):
     """A library with a learnable signal and a handful of targets."""
     rng = np.random.default_rng(seed)
@@ -46,11 +45,9 @@ def synthetic_library(n=600, d=16, seed=0):
     ddg = np.zeros(n)
     return X, y, ddg
 
-
 def test_acquisition_registry_complete():
     for name in ("greedy", "random", "ei", "eps_greedy", "ucb", "thompson"):
         assert name in ACQUISITIONS, f"{name} missing from the acquisition registry"
-
 
 def test_eps_greedy_returns_distinct_indices():
     rng = np.random.default_rng(0)
@@ -58,7 +55,6 @@ def test_eps_greedy_returns_distinct_indices():
     sel = ACQUISITIONS["eps_greedy"](20, mean, np.abs(mean), 0.5, None,
                                      np.random.default_rng(1))
     assert len(sel) == 20 and len(set(sel)) == 20
-
 
 def test_run_completes_and_logs():
     X, y, ddg = synthetic_library()
@@ -72,7 +68,6 @@ def test_run_completes_and_logs():
     for col in ("cycle", "best_known_after"):
         assert col in row, f"trajectory row missing {col}"
 
-
 def test_run_is_reproducible_under_the_global_seed():
     """Same config twice -> identical outcome. The published corpus did not have this."""
     X, y, ddg = synthetic_library()
@@ -85,18 +80,16 @@ def test_run_is_reproducible_under_the_global_seed():
     assert a["cycles"] == b["cycles"]
     assert a["start_digest"] == b["start_digest"], "starting set is not reproducible"
 
-
 def test_seed_pool_sort_is_stable():
     """Tied ddG must not let the sort algorithm choose the seed pool."""
     from mldex.simulation.mlde import _select_start
     n = 400
     y = np.linspace(0, 1, n)
-    ddg = np.zeros(n)                      # every variant tied, the real-data case
+    ddg = np.zeros(n)
     cfg = MLDEConfig(n_start=40, start="ddg")
     a = sorted(_select_start(y, ddg, cfg, np.random.default_rng(3), target=0.95))
     b = sorted(_select_start(y, ddg, cfg, np.random.default_rng(3), target=0.95))
     assert a == b
-
 
 def test_log_roundtrip_and_one_derived_table(tmp_path):
     """simulate -> long CSV -> read back -> success rate per arm."""
@@ -118,7 +111,6 @@ def test_log_roundtrip_and_one_derived_table(tmp_path):
     tab = back.groupby("acquisition")["success"].mean()
     assert set(tab.index) == {"greedy", "random"}
     assert tab.notna().all()
-
 
 def test_landscape_covariates_on_a_synthetic_table(tmp_path):
     """The landscape module must run without a cluster and without a structure."""
@@ -143,7 +135,6 @@ def test_landscape_covariates_on_a_synthetic_table(tmp_path):
     assert 0.0 <= rec["connected_fraction"] <= 1.0
     assert np.isfinite(rec["density_per_1e5"])
 
-
 def test_library_config_is_complete_and_typed():
     """Every entry carries a library_type; the field is never inferred from data."""
     import yaml
@@ -157,7 +148,6 @@ def test_library_config_is_complete_and_typed():
     types = [e["library_type"] for e in libs]
     assert types.count("combinatorial") >= 8, "majority-combinatorial requirement"
     assert len({e["assay"] for e in libs}) >= 3, "assay types are not varied"
-
 
 def test_epistasis_is_null_not_defaulted_for_substitution(tmp_path):
     """A substitution library must contribute NO epistasis value -- not zero, not NaN."""
@@ -183,7 +173,6 @@ def test_epistasis_is_null_not_defaulted_for_substitution(tmp_path):
 
     with pytest.raises(ValueError):
         lc.covariates("SUBST", library_type="guess")
-
 
 def test_config_matches_code():
     """config/ is the single source of truth and must not drift from what is implemented.
@@ -215,12 +204,10 @@ def test_config_matches_code():
                        regs["trials_per_hyperparameter"] * r["n_hyperparameters"])
         assert r["trials"] == expected, f"{r['name']} tuning allocation is inconsistent"
 
-
 def test_graph_metrics_null_below_connectivity_floor(tmp_path):
     """A thinly sampled library must not report ruggedness computed on its few edges."""
     from mldex.landscape import landscape_covariates as lc
     rng = np.random.default_rng(1)
-    # 200 variants at DISTINCT positions -> almost no Hamming-1 neighbours
     muts = [f"A{i}V:A{i+500}L" for i in range(1, 201)]
     d = tmp_path / "libraries"; d.mkdir()
     pd.DataFrame({"mutant": muts,
@@ -232,7 +219,6 @@ def test_graph_metrics_null_below_connectivity_floor(tmp_path):
     assert rec["local_optima_per_1e5"] is None
     assert rec["navigability"] is None
     assert rec["graph_null_reason"]
-
 
 def test_selector_uses_the_config_covariate_set(tmp_path, capsys):
     """The reported worst-|rho| must come from the covariate set the config fixes."""
@@ -254,7 +240,6 @@ def test_selector_uses_the_config_covariate_set(tmp_path, capsys):
     for c in cfg["selection"]["covariates"]:
         assert c in out.stdout
 
-
 def test_tuning_protocol_is_executed_not_just_declared():
     """The pre-registered allocation must come out of the code, not only the config."""
     import yaml
@@ -272,7 +257,6 @@ def test_tuning_protocol_is_executed_not_just_declared():
         assert _resolve_trials(run, m) == expected, m
     legacy = MLDEConfig(hpo_mode="flat")
     assert _resolve_trials(legacy, "xgboost") == 20, "legacy flat mode is unreachable"
-
 
 def test_longest_processing_time_ordering():
     """Scheduling order must put the expensive runs first, and stay disableable."""
@@ -295,7 +279,6 @@ def test_longest_processing_time_ordering():
     finally:
         os.environ.pop("MLDEX_ORDER", None)
 
-
 def test_completed_run_index_unions_historical_and_current_outputs(tmp_path, monkeypatch):
     """A reshaped campaign must skip every run completed by old parent/subshards."""
     from mldex.simulation.runner import _completed_run_ids
@@ -307,7 +290,6 @@ def test_completed_run_index_unions_historical_and_current_outputs(tmp_path, mon
     monkeypatch.setenv("MLDEX_DONE_FILE", str(historical))
 
     assert _completed_run_ids(str(current)) == {"old-a", "old-b", "new-a"}
-
 
 def test_matrix_shard_manifest_is_stable_and_validated(tmp_path, monkeypatch):
     """Frozen matrix assignments must override hashing and reject a mismatched K."""
@@ -325,7 +307,6 @@ def test_matrix_shard_manifest_is_stable_and_validated(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="manifest has k=2"):
         _in_shard("irrelevant", (1, 3), scenario)
 
-
 def test_campaign_grid_matches_config_and_prereg():
     """The launch grid must be the 16-library study, and must obey the seeding rule."""
     import json
@@ -339,7 +320,6 @@ def test_campaign_grid_matches_config_and_prereg():
     assert g["datasets"] == [e["name"] for e in libs["libraries"]]
     assert len(g["datasets"]) == 16
     assert len(g["embeddings"]) == 28 and len(g["models"]) == 9
-    # pre-registration 3.2: no prefilter, uniform seeding, on every library
     assert g["delta_excl"] == [999.0], "a stability prefilter is pre-registered as OFF"
     assert g["start"] == ["uniform"], "seeding must be uniform on every library"
     n = 1
@@ -347,7 +327,6 @@ def test_campaign_grid_matches_config_and_prereg():
               "acquisitions", "seeds", "delta_excl", "start", "hpo_every"):
         n *= len(g[k])
     assert n == g["_n_scenarios"] == 580608, n
-
 
 def test_load_dataset_accepts_release_tables(tmp_path):
     """ProteinGym tables carry DMS_score only; requiring Norm_Score_1 broke all 16."""
@@ -366,7 +345,6 @@ def test_load_dataset_accepts_release_tables(tmp_path):
         assert abs(df["Norm_Score_1"].max() - 1.0) < 1e-9
     finally:
         D.DATA_DIR = old
-
 
 def test_cache_dir_is_outside_the_package():
     from mldex.simulation.data import CACHE_DIR

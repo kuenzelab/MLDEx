@@ -62,16 +62,16 @@ rather than ignored.
 | stage | tool | writes |
 |---|---|---|
 | 1 | `mldex_final_tables.py` | `T0`–`T3`: library table, factor ordering, transfer gap, contrasts |
-| 2 | `mldex_extra_tables.py` | `E1`–`E6`: per-library detail behind each figure |
+| 2 | `mldex_extra_tables.py` | `E1`–`E6`: per-library detail |
 | 3 | `mldex_positive_results.py` | `P1`–`P3`: what guidance buys, selection rules, recovery |
 | 4 | `mldex_config_guide.py` | `config_A100/`, `config_A400/`: the configuration guide |
 | 5 | `mldex_group_transfer.py` | `G1`: the transfer gap under stricter held-out schemes |
 | 6 | `mldex_full_matrix_table.py` | `E6_all_combos_by_library.csv`: all 10,752 cells |
 | 7 | `mldex_patience.py` | `PAT`: the patience-free arm |
 | 8 | `mldex_zeroshot_baseline.py` | `zeroshot.csv`: the label-free comparator |
-| 9 | `mldex_revision_numbers.py`, `mldex_audit.py` | `R1`–`R4`, and the independent audit |
+| 9 | `mldex_comparators.py`, `mldex_audit.py` | `R1`–`R4` and `R_quantities.json`, then the independent audit |
 
-Prefixes are stable: `T` headline, `E` extra, `P` positive, `R` revision, `G` grouping,
+Prefixes are stable: `T` headline, `E` extra, `P` positive, `R` comparator, `G` grouping,
 `PAT` patience, `AUDIT` audit.
 
 ### One flag that changes the answer
@@ -80,9 +80,9 @@ Prefixes are stable: `T` headline, `E` extra, `P` positive, `R` revision, `G` gr
 ESM-C is a level of the design but is excluded from the separability claim, because its
 read-out layer was chosen on held-out data while every other language model enters with its
 conventional read-out — so the guide is built over 27 × 8 = **216** combinations, not 224.
-Figure 11's ESM-C row comes from `E4_recommendations_with_esmc.csv`, which stage 2 builds
-for exactly that purpose. Adding the flag answers a different question and silently changes
-the paper's numbers.
+`E4_recommendations_with_esmc.csv`, which stage 2 builds, is the table to read when you do
+want ESM-C included. Adding the flag answers a different question and silently changes the
+reported numbers.
 
 ### The one stage that needs more than the run log
 
@@ -95,8 +95,8 @@ cache rather than the log. The archive ships the resulting `zeroshot.csv`; set
 `tools/mldex_audit.py` recomputes every headline number **independently of the tools that
 produced the tables**, from the run log, and writes `AUDIT_report.json`,
 `AUDIT_headline_estimates.csv` and `AUDIT_thin_cells.csv`. It is a cross-check, not a
-formatting pass: when it disagreed with the manuscript during the revision, the disagreement
-was traced and one of the two was wrong. Keep it in the chain.
+formatting pass. It has disagreed before, and when it does, one of the two is wrong. Keep
+it in the chain.
 
 `AUDIT_thin_cells.csv` lists design cells with fewer campaigns than the design calls for —
 9 of 3,584, none empty.

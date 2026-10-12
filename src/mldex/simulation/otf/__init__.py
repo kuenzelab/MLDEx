@@ -31,7 +31,6 @@ from typing import Literal, Optional
 from . import blosum_tables as bl
 from . import georgiev_tables as gg
 
-
 def generate_sequence_encodings(method: Literal[
     "one_hot", "georgiev", "blosum45", "blosum50", "blosum62", "blosum80",
     "blosum90", "esmc_300m", "esmc_600m", "prost_t5"],
@@ -45,7 +44,6 @@ def generate_sequence_encodings(method: Literal[
     Default False preserves the existing mean-pooled behaviour for every caller.
     """
 
-    # define default tensor length as the length of the longest sequence
     tensor_length = max([len(sequence) for sequence in sequences])
 
     """ georgiev encoding """
@@ -73,8 +71,7 @@ def generate_sequence_encodings(method: Literal[
             amino_acids = "ACDEFGHIKLMNPQRSTVWY"
             aa_enumerated = {aa: i for i, aa in enumerate(amino_acids)}
 
-            # encoding = [[0 for j in range(20)] for j in range(tensor_length)]  # list of lists format
-            encoding = np.zeros((len(sequence), 20))  # numpy array format
+            encoding = np.zeros((len(sequence), 20))
             i = 0
             for aa in sequence:
                 encoding[i][aa_enumerated[aa]] = 1
@@ -95,8 +92,7 @@ def generate_sequence_encodings(method: Literal[
             amino_acids = "ACDEFGHIKLMNPQRSTVWY"
             aa_enumerated = {i: aa for i, aa in enumerate(amino_acids)}
 
-            # encoding = [[0 for j in range(20)] for j in range(tensor_length)]  # list of lists format
-            encoding = np.zeros((len(sequence), 20))  # numpy array format
+            encoding = np.zeros((len(sequence), 20))
 
             i = 0
             for aa_seq in sequence:

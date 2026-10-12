@@ -30,7 +30,6 @@ AA = "ACDEFGHIKLMNPQRSTVWY"
 _FUSED_CACHE = {}
 _ALPHA = float(os.environ.get("MLDEX_VENUSREM_ALPHA", "0.8"))
 
-
 def _msa_column_logp(msa_path, L, max_seqs=None):
     """Per-column AA log-frequencies (L, 20) from an a3m MSA (match columns)."""
     from .msa import read_a3m
@@ -48,7 +47,6 @@ def _msa_column_logp(msa_path, L, max_seqs=None):
     freq = counts / np.clip(counts.sum(1, keepdims=True), 1.0, None)
     return np.log(freq + 1e-6).astype(np.float32)
 
-
 def _fused_logp(ds):
     from .structures import pdb_path, msa_path
     from .msa import wt_sequence
@@ -61,7 +59,6 @@ def _fused_logp(ds):
         raise RuntimeError(f"VenusREM needs an MSA at {mp} (data/structures/msa/).")
     msa_lp = _msa_column_logp(mp, L)
     return (1.0 - _ALPHA) * prosst_lp + _ALPHA * msa_lp
-
 
 def encode(sequences):
     from .structures import pdb_path

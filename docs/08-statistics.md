@@ -92,8 +92,8 @@ treats small batches".
 This is not argued away, it is **measured**. A separate patience-free arm — 4,608 campaigns,
 `n_cancel = 40`, every campaign run to exactly 400 acquired assays — removes the rule. The
 batch-size crossover survives it, at about **220 acquired assays** (223.8 in
-`PAT_contrasts.csv`; the manuscript quotes it to the nearest ten, which is the resolution
-four batch sizes support). Anything comparing batch sizes
+`PAT_contrasts.csv`, quoted to the nearest ten, which is the resolution four batch sizes
+support). Anything comparing batch sizes
 beyond 100 assays should be read against that arm, not the default one.
 
 ## Determinism

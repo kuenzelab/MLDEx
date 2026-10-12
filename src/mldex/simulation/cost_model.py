@@ -34,14 +34,11 @@ from pathlib import Path
 _HERE = Path(__file__).resolve()
 _CONFIG = _HERE.parents[3] / "config" / "cost_model.json"
 
-# log10(s) = a + b*log10(size), fitted per regressor on the published corpus. Regenerate
-# with tools/fit_cost_model.py if the corpus changes.
 _FALLBACK = {
     "linear": (-0.30, 0.30), "ridge": (-0.28, 0.30), "elastic_net": (0.05, 0.30),
     "svr": (0.55, 0.30), "rf": (1.05, 0.30), "lightgbm": (0.60, 0.30),
     "xgboost": (0.85, 0.30), "gaussian_process": (1.20, 0.30), "mlp": (1.00, 0.30),
 }
-
 
 def _table() -> dict:
     if _CONFIG.exists():
@@ -50,7 +47,6 @@ def _table() -> dict:
         except Exception:
             pass
     return _FALLBACK
-
 
 @lru_cache(maxsize=1)
 def _library_sizes() -> dict[str, int]:
@@ -62,17 +58,15 @@ def _library_sizes() -> dict[str, int]:
     except Exception:
         return {}
 
-
 def predicted_seconds(model: str, library_size: int, tuning_multiplier: float = 1.0,
                       n_cycles: int = 40) -> float:
     """Predicted wall seconds for one scenario. Used for ordering only."""
     a, b = _table().get(model, _FALLBACK.get(model, (0.0, 0.30)))
     size = max(int(library_size), 1)
-    base = 10 ** (a + b * (len(str(size)) - 1 + 0.0))       # log10(size) ~ digit count
+    base = 10 ** (a + b * (len(str(size)) - 1 + 0.0))
     import math
     base = 10 ** (a + b * math.log10(size))
     return float(base * max(tuning_multiplier, 0.0) * (n_cycles / 40.0))
-
 
 def order_longest_first(scenarios: list, sizes: dict | None = None,
                         multipliers: dict | None = None) -> list:

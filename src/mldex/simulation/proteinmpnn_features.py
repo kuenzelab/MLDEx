@@ -31,11 +31,9 @@ ALPHABET = "ACDEFGHIKLMNPQRSTVWYX"
 _AA = {a: i for i, a in enumerate(ALPHABET)}
 _LOGP_CACHE = {}
 
-
 def _repo_dir():
     return os.environ.get("MLDEX_PROTEINMPNN_DIR") or os.path.join(
         os.path.dirname(os.path.dirname(__file__)), "tools", "ProteinMPNN")
-
 
 def backbone_logp(pdb_path, model_weight="v_48_020.pt", device=None):
     """Per-position backbone-conditioned AA log-probs (L, 21) for one PDB."""
@@ -73,7 +71,6 @@ def backbone_logp(pdb_path, model_weight="v_48_020.pt", device=None):
         log_p = model.unconditional_probs(X, mask, residue_idx, chain_encoding_all)
     wt_from_pdb = "".join(ALPHABET[i] for i in S[0].cpu().numpy())
     return log_p[0].cpu().numpy().astype(np.float32), wt_from_pdb
-
 
 def encode(sequences):
     from .structures import pdb_path

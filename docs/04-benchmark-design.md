@@ -105,9 +105,9 @@ That leaves the populations the paper uses:
 ## Determinism
 
 A campaign is a function of `(config, seed)`. `global_seed` in `config/factors.yaml` fixes
-the seed pool, the pool draw is a **stable** sort, and a smoke test asserts both. This was not
-true of the predecessor codebase, where the initial-set draw depended on the numpy build; the
-cost of fixing it is measured and reported in [changelog.md](changelog.md).
+the seed pool, the pool draw is a **stable** sort, and a smoke test asserts both. The seed-pool sort is stable, which matters more than it sounds: the stability column it
+sorts on is a placeholder zero for most variants, so without a stable sort the head of the
+sort was decided by the numpy build rather than by the data.
 
 ## What the design cannot answer
 

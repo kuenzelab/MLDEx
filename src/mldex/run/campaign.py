@@ -41,7 +41,6 @@ from ..simulation.runner import DEFAULT_CSV, build_grid, run_campaign, encode_ca
 
 EX_REQUEUE = 75
 
-
 THESIS_DESCRIPTORS = ["one_hot", "georgiev", "blosum45", "blosum50", "blosum62",
                       "blosum80", "blosum90"]
 THESIS_PLMS = ["esmc_600m", "prost_t5", "proteinmpnn_probs"]
@@ -67,13 +66,11 @@ CAMPAIGN = dict(
     hpo_every=[5],
 )
 
-
 def load_grid(path):
     if not path:
         return CAMPAIGN
     with open(path) as fh:
         return json.load(fh)
-
 
 def estimate(grid, per_run_s):
     n = len(build_grid(grid))
@@ -84,7 +81,6 @@ def estimate(grid, per_run_s):
               f"({core_h / nj / 24:.2f} node-days) @ {per_run_s:.0f}s/run")
     print("  (per-run seconds is a guess; measure with a --estimate calibration run)")
     return n
-
 
 def encode_only(grid, shard=None):
     """encode_only.
@@ -109,7 +105,6 @@ def encode_only(grid, shard=None):
             print(f"  [ok] {ds} x {emb}", flush=True)
         except Exception as e:
             print(f"  [skip] {ds} x {emb}: {type(e).__name__}: {e}", flush=True)
-
 
 def main(argv=None):
     """main.
@@ -175,9 +170,6 @@ def main(argv=None):
     if shard:
         i, K = shard
         out = args.out.replace(".csv", f".shard{i}of{K}.csv")
-        # A sub-shard runs part of shard i's OWN scenarios (MLDEX_SUBSHARD, see
-        # runner._in_shard). It must not share the parent's CSV or M writers would race
-        # on one file. The name keeps the .shard*.csv shape so --merge still globs it.
         sub = os.environ.get("MLDEX_SUBSHARD", "").strip()
         if sub:
             j, M = (int(x) for x in sub.split("/"))
@@ -195,7 +187,6 @@ def main(argv=None):
         return EX_REQUEUE
     print("[campaign] COMPLETE", flush=True)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

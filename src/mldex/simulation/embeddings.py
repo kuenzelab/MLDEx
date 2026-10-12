@@ -37,13 +37,11 @@ EMBEDDINGS = {}
 
 RESIDUE_PROVIDERS = {}
 
-
 def register_embedding(name):
     def deco(fn):
         EMBEDDINGS[name] = fn
         return fn
     return deco
-
 
 def register_residues(name):
     def deco(fn):
@@ -51,14 +49,12 @@ def register_residues(name):
         return fn
     return deco
 
-
 def _otf(method):
     def encode(sequences):
         from .otf import generate_sequence_encodings
         arrs = generate_sequence_encodings(method, list(sequences))
         return np.asarray([np.ravel(np.asarray(a, dtype=np.float32)) for a in arrs])
     return encode
-
 
 def _otf_residues(method):
     """Per-residue (L, d) arrays for a Code/src on-the-fly encoder (pre-flatten)."""
@@ -68,15 +64,12 @@ def _otf_residues(method):
             yield np.asarray(a, dtype=np.float32)
     return residues
 
-
 for _m in ("one_hot", "georgiev", "blosum45", "blosum50", "blosum62", "blosum80", "blosum90"):
     register_embedding(_m)(_otf(_m))
     register_residues(_m)(_otf_residues(_m))
 
-
 AA = "ACDEFGHIKLMNPQRSTVWY"
 _AA_IDX = {a: i for i, a in enumerate(AA)}
-
 
 @register_embedding("integer")
 def _integer(sequences):
@@ -84,12 +77,10 @@ def _integer(sequences):
     return np.asarray([[_AA_IDX.get(a, 0) + 1 for a in s] for s in sequences],
                       dtype=np.float32)
 
-
 @register_residues("integer")
 def _integer_residues(sequences):
     for s in sequences:
         yield np.asarray([[_AA_IDX.get(a, 0) + 1] for a in s], dtype=np.float32)
-
 
 _KD = dict(zip(AA, [1.8, 2.5, -3.5, -3.5, 2.8, -0.4, -3.2, 4.5, -3.9, 3.8, 1.9,
                     -3.5, -1.6, -3.5, -4.5, -0.8, -0.7, 4.2, -0.9, -1.3]))
@@ -99,10 +90,8 @@ _VOL = dict(zip(AA, [88.6, 108.5, 111.1, 138.4, 189.9, 60.1, 153.2, 166.7, 168.6
                      166.7, 162.9, 114.1, 112.7, 143.8, 173.4, 89.0, 116.1, 140.0,
                      227.8, 193.6]))
 
-
 def _physchem_res(a):
     return [_KD.get(a, 0.0), _CHG.get(a, 0.0), _VOL.get(a, 0.0) / 100.0]
-
 
 @register_embedding("physchem")
 def _physchem(sequences):
@@ -115,18 +104,15 @@ def _physchem(sequences):
         out.append(row)
     return np.asarray(out, dtype=np.float32)
 
-
 @register_residues("physchem")
 def _physchem_residues(sequences):
     for s in sequences:
         yield np.asarray([_physchem_res(a) for a in s], dtype=np.float32)
 
-
 _ESM_LOADERS = {
     "esm2_t33_650M": "esm2_t33_650M_UR50D",
     "esm1v": "esm1v_t33_650M_UR90S_1",
 }
-
 
 def _plm_residues(loader_name):
     """Per-residue (L, d) reps from a fair-esm model (BOS/EOS stripped)."""
@@ -155,18 +141,15 @@ def _plm_residues(loader_name):
                 torch.cuda.empty_cache()
     return residues
 
-
 def _plm(loader_name):
     res = _plm_residues(loader_name)
     def encode(sequences):
         return np.asarray([r.mean(0) for r in res(sequences)], dtype=np.float32)
     return encode
 
-
 for _name, _loader in _ESM_LOADERS.items():
     register_embedding(_name)(_plm(_loader))
     register_residues(_name)(_plm_residues(_loader))
-
 
 def _t5_residues(model_id, prefix=""):
     """Per-residue (L, d) reps from a ProtTrans T5 encoder (residue tokens only)."""
@@ -199,19 +182,16 @@ def _t5_residues(model_id, prefix=""):
                 torch.cuda.empty_cache()
     return residues
 
-
 def _t5(model_id, prefix=""):
     res = _t5_residues(model_id, prefix)
     def encode(sequences):
         return np.asarray([r.mean(0) for r in res(sequences)], dtype=np.float32)
     return encode
 
-
 register_embedding("prot_t5")(_t5("Rostlab/prot_t5_xl_half_uniref50-enc"))
 register_embedding("prost_t5")(_t5("Rostlab/ProstT5", prefix="<AA2fold>"))
 register_residues("prot_t5")(_t5_residues("Rostlab/prot_t5_xl_half_uniref50-enc"))
 register_residues("prost_t5")(_t5_residues("Rostlab/ProstT5", prefix="<AA2fold>"))
-
 
 @register_embedding("concat:georgiev+esm2_t33_650M")
 def _concat_example(sequences):
@@ -219,13 +199,11 @@ def _concat_example(sequences):
     return np.concatenate([EMBEDDINGS["georgiev"](sequences),
                            EMBEDDINGS["esm2_t33_650M"](sequences)], axis=1)
 
-
 def make_concat(*names):
     """Factory for an on-demand concatenation of registered embeddings."""
     def encode(sequences):
         return np.concatenate([EMBEDDINGS[n](sequences) for n in names], axis=1)
     return encode
-
 
 from . import extras  # noqa: E402,F401  (imported last; registers into EMBEDDINGS)
 

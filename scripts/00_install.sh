@@ -22,7 +22,6 @@ else
     conda env create -n "$ENV_NAME" -f environment.yml
 fi
 
-# `conda run` rather than `conda activate`, which needs an interactive shell hook.
 echo "[install] installing mldex in editable mode"
 conda run -n "$ENV_NAME" --no-capture-output pip install -e .
 

@@ -35,12 +35,10 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from mldex_macros import Numbers  # noqa: E402
 
 RNG = np.random.default_rng(20261009)
 NBOOT = 2000
 BUDGETS = (100, 200, 300, 400)
-
 
 def load_patience(d):
     """Cycle logs -> one row per campaign, with the assay budget each target was reached at."""
@@ -54,8 +52,6 @@ def load_patience(d):
     keys = ["run_id", "dataset", "embedding", "model", "n_start", "n_gain", "acquisition",
             "seed", "final_status", "library_max", "n_library"]
     runs = cyc.groupby("run_id", as_index=False).last()[keys]
-    # the primary endpoint is the top 0.1 percentile; the arm carries `target`, the secondary
-    # threshold, so reaching it is read from best_known_after against the primary threshold
     thr = cyc.groupby("dataset")["best_true_remaining"].max()
     runs = runs.join(thr.rename("ignore"), on="dataset").drop(columns="ignore")
 
@@ -68,39 +64,11 @@ def load_patience(d):
         runs[f"best_at_{b}"] = runs["run_id"].map(hit[b])
     return runs, cyc
 
-
-
-def append_block(tex_dir, marker, macros):
-    """Replace this tool's block in numbers.tex, or add it if absent.
-
-    numbers.tex is written by the injector in tools/manuscript/ and then extended by the tools
-    that compute quantities it does not. Appending blindly makes a second run of one of those
-    tools define every macro twice, which LaTeX rejects, so each block is delimited and
-    rewritten in place.
-    """
-    path = os.path.join(tex_dir, "numbers.tex")
-    begin, end = f"%% >>> {marker}\n", f"%% <<< {marker}\n"
-    body = begin + "".join("\\newcommand{\\N%s}{%s}\n" % (k, macros[k])
-                           for k in sorted(macros)) + end
-    # The file is normally written first by the injector. Tolerating its
-    # absence lets a single tool be re-run on its own without that prerequisite.
-    text = open(path).read() if os.path.exists(path) else ""
-    i, j = text.find(begin), text.find(end)
-    if i != -1 and j != -1:
-        text = text[:i] + body + text[j + len(end):]
-    else:
-        text = text.rstrip("\n") + "\n\n" + body
-    open(path, "w").write(text)
-    return path
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--patience", required=True, help="directory of patience_g*.csv")
     ap.add_argument("--runs", required=True, help="main-corpus run-level parquet")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--tex", default="manuscript/shared",
-                    help="append the macros to this directory's numbers.tex")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     info = {}
@@ -112,7 +80,6 @@ def main():
     info["n_campaigns"] = int(len(runs))
     info["n_dropped_error"] = int(n_designed - len(runs))
 
-    # primary threshold per landscape, taken from the main corpus so both arms share it
     main = pd.read_parquet(a.runs, columns=["dataset", "thr_prim", "prim_at_start", "n_gain",
                                             "n_start", "acquisition", "prim_at_100",
                                             "prim_at_200", "prim_at_400", "embedding", "model"])
@@ -124,7 +91,6 @@ def main():
 
     for b in BUDGETS:
         runs[f"prim_at_{b}"] = (runs[f"best_at_{b}"] >= runs["thr_prim"]).astype(float)
-    # the initial draw is shared across arms of a scenario; exclude campaigns it already solved
     runs["prim_at_start"] = (runs["best_at_100"].notna()
                              & (runs.groupby("run_id")["best_at_100"].transform("first") >= 0)
                              & False)
@@ -135,7 +101,6 @@ def main():
     info["n_excluded_start"] = int(runs["prim_at_start"].sum())
     info["n_analysed"] = int(len(el))
 
-    # ---- landscape-balanced success by batch size and budget
     rows = []
     for b in BUDGETS:
         per = el.groupby(["n_gain", "dataset"])[f"prim_at_{b}"].mean().unstack()
@@ -145,7 +110,6 @@ def main():
     S = pd.DataFrame(rows)
     S.to_csv(f"{a.out}/PAT_success_by_budget.csv", index=False)
 
-    # ---- paired contrast, batch 10 vs 100, with a landscape bootstrap and a sign test
     out = []
     for b in BUDGETS:
         per = el.groupby(["dataset", "n_gain"])[f"prim_at_{b}"].mean().unstack()
@@ -160,7 +124,6 @@ def main():
     C = pd.DataFrame(out)
     C.to_csv(f"{a.out}/PAT_contrasts.csv", index=False)
 
-    # ---- the same contrast in the main corpus, restricted to the matching cells
     sub = main[(main["n_start"] == 100) & (~main["prim_at_start"])
                & (main["embedding"].isin(el["embedding"].unique()))
                & (main["model"].isin(el["model"].unique()))
@@ -180,29 +143,6 @@ def main():
     M = pd.DataFrame(cmp_rows)
     M.to_csv(f"{a.out}/PAT_vs_main.csv", index=False)
 
-    # ---- macros
-    N = Numbers()
-    N["patDesigned"] = f"{info['n_designed']:,}"
-    N["patCampaigns"] = f"{info['n_campaigns']:,}"
-    N["patAnalysed"] = f"{info['n_analysed']:,}"
-    N["patDropped"] = str(info["n_dropped_error"])
-    N["patExcludedStart"] = str(info["n_excluded_start"])
-    N["patLibs"] = str(int(C["n_libs"].iloc[0]))
-    for _, r in C.iterrows():
-        t = f"A{int(r.budget)}"
-        N.num(f"patDiff{t}", r["diff_pp"], 1)
-        N.num(f"patDiff{t}Lo", r["lo_pp"], 1)
-        N.num(f"patDiff{t}Hi", r["hi_pp"], 1)
-        N[f"patPos{t}"] = str(int(r["libs_favour_small"]))
-        N.num(f"patAbs{t}", abs(r["diff_pp"]), 1)
-        N.num(f"patAbs{t}Lo", abs(r["hi_pp"]), 1)
-        N.num(f"patAbs{t}Hi", abs(r["lo_pp"]), 1)
-    for _, r in S.iterrows():
-        N.pp(f"patSuccA{int(r.budget)}G{int(r.n_gain)}", r["success"])
-    for _, r in M.iterrows():
-        N.num(f"patMainDiffA{int(r.budget)}", r["main_diff_pp"], 1)
-        N[f"patMainPosA{int(r.budget)}"] = str(int(r["main_libs_favour_small"]))
-    # the budget at which the two batch sizes change places
     cross = None
     for i in range(len(C) - 1):
         if C["diff_pp"].iloc[i] >= 0 > C["diff_pp"].iloc[i + 1]:
@@ -210,10 +150,7 @@ def main():
             y0, y1 = C["diff_pp"].iloc[i], C["diff_pp"].iloc[i + 1]
             cross = x0 + (x1 - x0) * y0 / (y0 - y1)
     if cross is not None:
-        N.i("patCrossover", round(cross / 10) * 10)
         info["crossover_assays"] = float(cross)
-    append_block(a.tex, "patience-free arm, by tools/mldex_patience.py", N.v)
-    print(f"appended {len(N.v)} macros to {a.tex}/numbers.tex")
 
     with open(f"{a.out}/patience_info.json", "w") as fh:
         json.dump(info, fh, indent=2, default=float)
@@ -224,7 +161,6 @@ def main():
     print(C.round(2).to_string(index=False))
     print("\nsame contrast, main corpus vs patience-free, matched cells")
     print(M.round(2).to_string(index=False))
-
 
 if __name__ == "__main__":
     main()

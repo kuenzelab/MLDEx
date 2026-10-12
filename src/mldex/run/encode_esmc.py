@@ -25,11 +25,6 @@ import mldex.simulation.extras  # noqa: F401  (registers esmc_600m + ESMC_LAYERS
 from mldex.simulation.data import encode_cached, CACHE_DIR
 from mldex.simulation.extras import _esmc_layer
 
-# Resolve the layer the SAME WAY the encoder does. Reading the published-corpus
-# ESMC_LAYERS dict directly -- as this did -- reported a layer the encode did not use:
-# the four published libraries were logged at their old layer instead of the swept one,
-# and the twelve others were logged as null. The encode was right; the provenance
-# sidecar that records it was wrong, which is the worse of the two to get wrong.
 layer = _esmc_layer()
 if layer is None:
     raise SystemExit(f"[encode_esmc] no layer resolved for {LIB}; "

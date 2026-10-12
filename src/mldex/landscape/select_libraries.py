@@ -49,7 +49,6 @@ import pandas as pd
 DEFAULT_COVARIATES = ["size", "density_per_1e5", "epistasis_rank", "local_optima_per_1e5",
                       "navigability", "seed_to_target_median"]
 
-
 def worst_abs_corr(df: pd.DataFrame, cols: list[str]) -> float:
     """Largest absolute pairwise Spearman correlation among `cols`. NaN-safe."""
     sub = df[cols].dropna(axis=1, how="all")
@@ -61,7 +60,6 @@ def worst_abs_corr(df: pd.DataFrame, cols: list[str]) -> float:
     v = v[np.isfinite(v)]
     return float(v.max()) if len(v) else np.nan
 
-
 def _feasible(sub: pd.DataFrame, min_combinatorial: int, min_per_assay: int) -> bool:
     if "is_combinatorial" in sub and int(sub["is_combinatorial"].sum()) < min_combinatorial:
         return False
@@ -70,7 +68,6 @@ def _feasible(sub: pd.DataFrame, min_combinatorial: int, min_per_assay: int) -> 
         if len(counts) < 2 or int(counts.min()) < min_per_assay:
             return False
     return True
-
 
 def select(pool: pd.DataFrame, k: int, covariates: list[str], pinned: list[str],
            min_combinatorial: int = 0, min_per_assay: int = 0,
@@ -124,7 +121,6 @@ def select(pool: pd.DataFrame, k: int, covariates: list[str], pinned: list[str],
             best, best_s = cur, cur_s
     return best, best_s
 
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--covariate-table",
@@ -142,11 +138,6 @@ def main() -> int:
     args = ap.parse_args()
 
     pool = pd.read_csv(args.covariate_table)
-    # The covariate set is fixed in config, not defaulted here. Running with a different set
-    # silently reports a different worst-|rho| than the one the pre-registration records --
-    # the module default returns 0.885 where the fixed set returns 0.567, because the default
-    # still carries density (constant under the primary endpoint) and navigability
-    # (rho -0.89 with local optima). One source of truth, or the number means nothing.
     cov_req = args.covariates
     if cov_req is None:
         cfg = Path(args.config)
@@ -178,7 +169,6 @@ def main() -> int:
     print(out.set_index("library")[cov].round(3).to_string())
     print(f"\nwrote {args.out}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

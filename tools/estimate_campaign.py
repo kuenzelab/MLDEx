@@ -47,7 +47,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
 def measured_hpo_multipliers(path: Path | None) -> dict:
     """Per-regressor run-level multiplier from flat-20 to the equalised allocation.
 
@@ -64,7 +63,6 @@ def measured_hpo_multipliers(path: Path | None) -> dict:
     return {m: max(1.0, trials_for(m) / 20.0)
             for m in ("ridge", "elastic_net", "svr", "rf", "lightgbm", "xgboost",
                       "gaussian_process", "mlp", "linear")}
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -83,7 +81,6 @@ def main() -> int:
              .agg(mean_s=("wall_s", "mean"), n=("run_id", "size"),
                   size=("n_library", "max")).reset_index())
 
-    # cost ~ size^b, fitted per regressor across the published libraries
     fits = {}
     for m, g in per.groupby("model", observed=True):
         if len(g) < 3:
@@ -131,7 +128,6 @@ def main() -> int:
              .head(6).round(0).to_string())
     print(f"\nwrote {ROOT / 'tables' / 'campaign_estimate.csv'}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

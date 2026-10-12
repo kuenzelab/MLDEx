@@ -1,4 +1,4 @@
-# MLDEx - Quantities added in revision, in answer to review
+# MLDEx - Comparators for the guidance premium, and bounds on what selection could achieve
 #
 # Part of: MLDEx, a factorial benchmark of machine-learning-guided directed evolution
 #          across protein fitness landscapes.
@@ -8,15 +8,17 @@
 #          Landscapes. 2026. See CITATION.cff.
 # License: MIT
 
-"""Quantities added in revision, in answer to review.
+"""Comparators for the guidance premium, and bounds on what selection could achieve.
 
-Four groups, each replacing or qualifying a claim in the 2026-10-08 draft:
+Four groups. Each one answers "compared with what?", which is the question a success rate on
+its own cannot:
 
-R1  Honest guidance premium. Total assays (initial set + acquired), and unconditional
-    success, so campaigns whose initial draw already held a target are counted rather than
-    excluded. The draft compared acquired assays only, against the measured random arm,
-    which our own patience rule handicaps; the analytic screening curve is the right
-    reference.
+R1  The guidance premium charged honestly. Total assays (initial set + acquired), and
+    unconditional success, so campaigns whose initial draw already held a target are
+    counted rather than excluded, against the analytic random-screening curve. Counting
+    acquired assays only, against the measured random arm, flatters the method twice: it
+    does not charge for the initial set, and the comparator is handicapped by the same
+    plateau rule the guided arms enjoy.
 
 R2  Zero-shot-ranked screening as a label-free comparator, from
     tools/mldex_zeroshot_baseline.py.
@@ -28,7 +30,7 @@ R4  Whether within-campaign selection could do better. The selector is given the
     ranking quality of every combination on its own campaign, which uses labels it could
     not see, so it is an upper bound on any real cross-validated selector.
 
-Appends to manuscript/shared/numbers.tex.
+Writes R1-R4 as CSVs and every quantity to R_quantities.json.
 """
 import argparse
 import json
@@ -42,44 +44,59 @@ from scipy.stats import spearmanr
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mldex_final_tables import load  # noqa: E402
-from mldex_macros import Numbers, EMBLABEL, MODLABEL  # noqa: E402
 
 RNG = np.random.default_rng(20261009)
 NBOOT = 300
 
+EMBLABEL = {"one_hot": "one-hot", "blosum45": "BLOSUM45", "blosum50": "BLOSUM50",
+            "blosum62": "BLOSUM62", "blosum80": "BLOSUM80", "blosum90": "BLOSUM90",
+            "georgiev": "Georgiev", "kidera": "Kidera", "physchem": "physchem",
+            "esm2_t33_650M": "ESM-2 650M", "prot_t5": "ProtT5", "prost_t5": "ProstT5",
+            "ankh_base": "Ankh-base", "saprot_650m": "SaProt 650M", "prosst": "ProSST",
+            "venus_rem": "VenusREM", "esmc_600m": "ESM-C 600M", "esm_if1": "ESM-IF1",
+            "proteinmpnn_probs": "ProteinMPNN", "slae": "SLAE",
+            "site:georgiev": "site:Georgiev", "site:prot_t5": "site:ProtT5",
+            "site:esm2_t33_650M": "site:ESM-2", "site:slae": "site:SLAE",
+            "delta:georgiev": "delta:Georgiev", "delta:prot_t5": "delta:ProtT5",
+            "delta:esm2_t33_650M": "delta:ESM-2", "delta:slae": "delta:SLAE"}
+MODLABEL = {"elastic_net": "elastic net", "lightgbm": "LightGBM", "linear": "linear",
+            "mlp": "MLP", "rf": "RF", "ridge": "ridge", "svr": "SVR", "xgboost": "XGBoost"}
 
+class Quantities:
+    """The quantities this tool reports, each at the precision it is reported to.
 
-def append_block(tex_dir, marker, macros):
-    """Replace this tool's block in numbers.tex, or add it if absent.
-
-    numbers.tex is written by the injector in tools/manuscript/ and then extended by the tools
-    that compute quantities it does not. Appending blindly makes a second run of one of those
-    tools define every macro twice, which LaTeX rejects, so each block is delimited and
-    rewritten in place.
+    Stored as text rather than as a bare float, because the precision is part of the
+    result: a contrast resolved to one decimal should not come back out of a file looking
+    as though it were resolved to fifteen. A duplicate name raises, since two different
+    quantities under one name is how a result silently becomes the wrong result.
     """
-    path = os.path.join(tex_dir, "numbers.tex")
-    begin, end = f"%% >>> {marker}\n", f"%% <<< {marker}\n"
-    body = begin + "".join("\\newcommand{\\N%s}{%s}\n" % (k, macros[k])
-                           for k in sorted(macros)) + end
-    # The file is normally written first by the injector. Tolerating its
-    # absence lets a single tool be re-run on its own without that prerequisite.
-    text = open(path).read() if os.path.exists(path) else ""
-    i, j = text.find(begin), text.find(end)
-    if i != -1 and j != -1:
-        text = text[:i] + body + text[j + len(end):]
-    else:
-        text = text.rstrip("\n") + "\n\n" + body
-    open(path, "w").write(text)
-    return path
 
+    def __init__(self):
+        self.v = {}
+
+    def __setitem__(self, k, val):
+        assert k not in self.v, f"duplicate quantity {k}"
+        self.v[k] = val
+
+    def pp(self, k, x, d=1):
+        self[k] = f"{100 * float(x):.{d}f}"
+
+    def num(self, k, x, d=2):
+        self[k] = f"{float(x):.{d}f}"
+
+    def i(self, k, x, comma=True):
+        self[k] = f"{int(round(float(x))):,}" if comma else str(int(round(float(x))))
+
+    def combo(self, k, emb, mod):
+        self[k] = f"{EMBLABEL.get(emb, emb)} + {MODLABEL.get(mod, mod)}"
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
     ap.add_argument("--final", default="results/derived/final")
-    ap.add_argument("--out", default="manuscript/shared")
+    ap.add_argument("--out", default="results/derived/final")
     a = ap.parse_args()
-    N, info = Numbers(), {}
+    N, info = Quantities(), {}
 
     runs, _ = load(a.runs)
     ng = runs[runs["model"] != "gaussian_process"].copy()
@@ -88,7 +105,6 @@ def main():
     dens = thr["n_prim_targets"] / thr["n_loaded"]
     N.i("screenHalfAnalytic", np.log(.5) / np.log(1 - dens.mean()), comma=False)
 
-    # ---- R1 unconditional, total-assay comparison
     rows = []
     for ns in (100, 200, 500, 1000):
         for A in (100, 400):
@@ -114,7 +130,6 @@ def main():
         N[f"libsTotal{tag}"] = str(int(r["n_libs"]))
     N.num("foldTotalMax", T["fold"].max(), 1)
     N.num("foldTotalMin", T["fold"].min(), 1)
-    # assay-equivalent saving at the smallest initial set
     eq = []
     d100 = ng[ng["n_start"] == 100]
     for A in (100, 200, 400):
@@ -131,7 +146,6 @@ def main():
     N.num("assaySavingHonestMin", min(e[1] for e in eq), 1)
     N.num("assaySavingHonestMax", max(e[1] for e in eq), 1)
 
-    # ---- R2 zero-shot
     zpath = f"{a.final}/zeroshot.csv"
     if os.path.exists(zpath):
         z = pd.read_csv(zpath)
@@ -171,7 +185,6 @@ def main():
             N[f"zsLibs{tag}"] = str(len(rr))
             N.pp(f"zsDiff{tag}", G - Z)
 
-    # ---- R3 selection rules: bootstrap, null, pooled-of-pick
     g = el[(el["acquisition"] == "greedy") & (el["embedding"] != "esmc_600m")].copy()
     g["combo"] = g["embedding"] + "+" + g["model"]
     for ep, tag in (("prim_at_400", "Four"), ("prim_at_100", "One")):
@@ -199,7 +212,6 @@ def main():
             bs.append(lolo(P, R, "freq") - lolo(P, R, "leader"))
         N.pp(f"selDiff{tag}Lo", np.percentile(bs, 2.5))
         N.pp(f"selDiff{tag}Hi", np.percentile(bs, 97.5))
-        # pooled score of each rule's pick, and the pooled best
         pl = {}
         for rule in ("leader", "freq"):
             picks = [(per.drop(columns=h).mean(axis=1).idxmax() if rule == "leader"
@@ -212,7 +224,6 @@ def main():
         N.pp(f"selPooledBest{tag}", pooled.max())
         e, m = pooled.idxmax().split("+")
         N.combo(f"selPooledBestName{tag}", e, m)
-        # permutation null
         nl = {"leader": [], "freq": []}
         for _ in range(100):
             P = per.apply(lambda col: pd.Series(RNG.permutation(col.values), index=per.index))
@@ -223,7 +234,6 @@ def main():
         N.pp(f"selNullFreq{tag}", np.mean(nl["freq"]))
         N.pp(f"selGridMedian{tag}", per.median().mean())
 
-    # ---- R4 within-campaign selection upper bound
     for ep, tag in (("prim_at_400", "Four"), ("prim_at_100", "One")):
         d = g.dropna(subset=[ep, "spearman_c1"])
         rr = []
@@ -246,19 +256,17 @@ def main():
     N.num("cycleOneRho", np.nanmedian(rho), 2)
     N["cycleOneScenarios"] = str(len(rho))
 
-    # landscapes available at each initial set size (composition caveat)
     comp = el.groupby("n_start")["dataset"].nunique()
     for ns in (100, 200, 500, 1000):
         N[f"libsAtN{ns}"] = str(int(comp.get(ns, 0)))
 
-    append_block(a.out, "added in revision by tools/mldex_revision_numbers.py", N.v)
-    json.dump(N.v, open(os.path.join(a.out, "numbers_revision.json"), "w"), indent=2, sort_keys=True)
-    print(f"appended {len(N.v)} macros")
+    json.dump(N.v, open(os.path.join(a.out, "R_quantities.json"), "w"), indent=2,
+              sort_keys=True)
+    print(f"wrote {len(N.v)} quantities to {a.out}/R_quantities.json")
     for k in ("foldTotalN100A100", "foldTotalN1000A100", "assaySavingHonestMin",
               "assaySavingHonestMax", "zsScreenT200", "zsGuidedT200", "selDiffFourLo",
               "selDiffFourHi", "selCurseFour", "withinCampaignOne", "withinFixedOne"):
         print(f"  {k} = {N.v.get(k)}")
-
 
 if __name__ == "__main__":
     main()

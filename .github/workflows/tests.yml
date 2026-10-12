@@ -39,6 +39,3 @@ jobs:
 
       - name: Smoke tests
         run: pytest -q
-
-      - name: Every script carries the canonical header
-        run: python tools/stamp_headers.py --check

@@ -59,8 +59,8 @@ sys.path.insert(0, HERE)
 import mldex_estimators as FL  # noqa: E402  (factor_sd, paired_diff, boot_weights, md)
 from mldex_config_guide import FAMILY, CHEAP, PLM  # noqa: E402
 
-N_LINALG = 14        # Georgiev + OLS, RASK and STAB1
-N_INCOMPLETE = 14    # SVR on GB1 pairs, outlived every allocation
+N_LINALG = 14
+N_INCOMPLETE = 14
 RNG = np.random.default_rng(20261008)
 SCEN = ["n_start", "n_gain", "seed"]
 FACTORS = {"representation": "embedding", "regressor": "model", "acquisition": "acquisition",
@@ -69,13 +69,11 @@ ENDPOINTS = ["prim_at_100", "prim_at_400"]
 BUDGETS = [100, 200, 300, 400]
 LEV_CAP = 0.999
 
-
-# ------------------------------------------------------------------ population
 def load(path):
     r = pd.read_parquet(path)
     n_all = len(r)
     r = r[r["model"] != "gaussian_process"].copy()
-    r["first_acq"] = r["prim_cycle"] * r["n_gain"]            # NaN if never reached
+    r["first_acq"] = r["prim_cycle"] * r["n_gain"]
     r["family"] = r["embedding"].map(FAMILY)
     for A in BUDGETS:
         reach = (r["first_acq"] <= A).astype(float)
@@ -88,8 +86,6 @@ def load(path):
     r.loc[r["n_gain"] * 40 < 400, "rmst400"] = np.nan
     return r, n_all
 
-
-# ------------------------------------------------------------------ CR2 / I^2
 def cr2_bse(X, y, g, beta, logit=True):
     """CR0 and CR2 (bias-reduced linearisation) standard errors.
 
@@ -127,7 +123,6 @@ def cr2_bse(X, y, g, beta, logit=True):
     d2 = np.sqrt(np.clip(np.diag(M @ meat2 @ M), 0, None))
     return d0, d2, worst
 
-
 def i2_ci(Q, df):
     """Higgins-Thompson test-based interval for I^2."""
     if df <= 0 or Q <= 0:
@@ -144,7 +139,6 @@ def i2_ci(Q, df):
     hi = np.exp(np.log(H) + 1.96 * se)
     return i2, (lo ** 2 - 1) / lo ** 2, (hi ** 2 - 1) / hi ** 2
 
-
 def design(d, drop_random):
     cols = {"embedding": "rep", "model": "reg", "acquisition": "acq", "n_gain": "gain",
             "n_start": "start"}
@@ -155,7 +149,6 @@ def design(d, drop_random):
     X = pd.get_dummies(x.astype(str), drop_first=True, dtype=float)
     X.insert(0, "const", 1.0)
     return X, x.index
-
 
 def fit_library(d, endpoint, logit, drop_random):
     d = d.dropna(subset=[endpoint])
@@ -178,10 +171,8 @@ def fit_library(d, endpoint, logit, drop_random):
     return (pd.Series(beta, index=X.columns), pd.Series(s0, index=X.columns),
             pd.Series(s2, index=X.columns), worst, ok, len(y))
 
-
 BLOCKS = {"representation": "rep_", "regressor": "reg_", "acquisition": "acq_",
           "batch": "gain_", "n_start": "start_"}
-
 
 def heterogeneity(el, libs, endpoint, logit, drop_random):
     par, se0, se2, rows_fit = {}, {}, {}, []
@@ -216,8 +207,6 @@ def heterogeneity(el, libs, endpoint, logit, drop_random):
                         i2_lo=res["cr2"][4], i2_hi=res["cr2"][5]))
     return pd.DataFrame(out), pd.DataFrame(rows_fit)
 
-
-# ------------------------------------------------------------------ inference helpers
 def sign_flip_exact(d):
     """Exact two-sided sign-flip randomisation test on a vector of library-level differences."""
     d = np.asarray(d, float)
@@ -226,7 +215,6 @@ def sign_flip_exact(d):
     signs = np.array(list(itertools.product([-1.0, 1.0], repeat=n)))
     stat = np.abs((signs * d).mean(axis=1))
     return float((stat >= abs(d.mean()) - 1e-15).mean()), n
-
 
 def wild_cluster(cells, n_draw=20000):
     """Rademacher wild-cluster test on the library-balanced mean of cluster-level differences.
@@ -247,7 +235,6 @@ def wild_cluster(cells, n_draw=20000):
         ge += abs(stat(s * d)) >= abs(obs) - 1e-15
     return obs, (ge + 1) / (n_draw + 1)
 
-
 def lib_balanced_diff(el, col, a, b, endpoint, pair_keys):
     """Paired difference a - b on `col`, per library and per cluster."""
     x = el.dropna(subset=[endpoint])
@@ -259,8 +246,6 @@ def lib_balanced_diff(el, col, a, b, endpoint, pair_keys):
     cl = cell.groupby(["dataset", "n_start", "seed"])["diff"].mean().reset_index()
     return per_lib, cl
 
-
-# ------------------------------------------------------------------ main
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
@@ -283,7 +268,6 @@ def main():
     print(f"runs {n_all:,}; non-GP {len(runs):,}; eligible {len(el):,}; guided {len(guided):,}",
           flush=True)
 
-    # ---- T0 population / library table
     g1 = guided[guided["acquisition"] == "greedy"]
     pop = pd.DataFrame({
         "type": cov["library_type"], "n_variants": thr["n_loaded"].astype(int),
@@ -304,7 +288,6 @@ def main():
     sn.rename("start_has_target").to_csv(f"{out}/T0_start_target_by_nstart.csv")
     print("T0 done", flush=True)
 
-    # ---- T1 factor influence per library, three endpoints
     rows = []
     for ep in ["prim_at_100", "prim_at_400", "rmst400"]:
         for lib in libs:
@@ -336,7 +319,6 @@ def main():
     pd.DataFrame(summ).to_csv(f"{out}/T1_ordering_summary.csv", index=False)
     print(pd.DataFrame(summ).to_string(index=False), flush=True)
 
-    # ---- T2 confirmatory heterogeneity (CR2 GEE)
     if not args.skip_gee:
         H, F = [], []
         for ep in ENDPOINTS:
@@ -350,7 +332,6 @@ def main():
         H.to_csv(f"{out}/T2_heterogeneity_cr2.csv", index=False)
         F.to_csv(f"{out}/T2_gee_fit_diagnostics.csv", index=False)
 
-    # ---- T3 transfer: between-library agreement of level rankings, split-half reliability
     agree = []
     for ep in ENDPOINTS:
         for fname, col in [("representation", "embedding"), ("family", "family"),
@@ -379,7 +360,6 @@ def main():
     pd.DataFrame(rel).to_csv(f"{out}/T3_within_library_reliability.csv", index=False)
     print("T3 agreement done", flush=True)
 
-    # ---- T4 leave-one-library-out transfer of the selected combination
     lolo = []
     for ep in ENDPOINTS:
         per = g1c.groupby(["combo", "dataset"])[ep].mean().unstack()
@@ -400,7 +380,6 @@ def main():
     print(L.groupby("endpoint")[["held_out_rank", "picked_success", "oracle", "median_combo"]]
           .mean().round(3).to_string(), flush=True)
 
-    # ---- T5 budget rules: curves, contrasts, exact tests
     curves = []
     for lib in libs + ["POOLED"]:
         x = el if lib == "POOLED" else el[el["dataset"] == lib]
@@ -433,7 +412,6 @@ def main():
         per_lib, cl = lib_balanced_diff(src, col, a, b, ep, pk)
         p_sf, n = sign_flip_exact(per_lib.to_numpy())
         obs, p_w = wild_cluster(cl)
-        # scenario-cluster bootstrap of the library-balanced mean
         bs = []
         for _ in range(2000):
             m = []
@@ -450,7 +428,6 @@ def main():
     C.to_csv(f"{out}/T5_contrasts.csv", index=False)
     print(C.round(4).to_string(index=False), flush=True)
 
-    # crossover budget per library: linear interpolation of the (10 - 100) difference
     cx = []
     cv = pd.read_csv(f"{out}/T5_budget_curves.csv")
     for lib in libs + ["POOLED"]:
@@ -467,7 +444,6 @@ def main():
                        diff_400=d.iloc[3], crossover_assays=x))
     pd.DataFrame(cx).to_csv(f"{out}/T5_crossover.csv", index=False)
 
-    # pitfall: as-terminated vs matched-budget batch effect (the resource held fixed)
     pit = []
     for ep, lab in [("prim_final", "as terminated (cycle cap)"),
                     ("prim_at_400", "matched at 400 assays")]:
@@ -479,7 +455,6 @@ def main():
                         mean_diff_10_minus_100_pp=100 * (t[10] - t[100]).mean()))
     pd.DataFrame(pit).to_csv(f"{out}/T5_pitfall_resource.csv", index=False)
 
-    # ---- T6 PLM-vs-cheap, per library signs
     x = g1[g1["family"].isin(PLM | CHEAP) & (g1["embedding"] != "esmc_600m")].copy()
     x["grp"] = np.where(x["family"].isin(PLM), "P", "C")
     gaps = []
@@ -498,7 +473,6 @@ def main():
                                  p_signflip=p_sf))
     pd.DataFrame(gaps).to_csv(f"{out}/T6_plm_gap_by_library_signs.csv", index=False)
 
-    # ---- T7 landscape covariates with multiplicity control (H2, H3, exploratory)
     w1 = fs[fs.endpoint == "prim_at_400"].pivot(index="dataset", columns="factor", values="sd") \
         .add_prefix("sd_")
     cons = C.set_index(["contrast", "endpoint"])
@@ -513,8 +487,6 @@ def main():
             tmp[f"{name.replace(' ', '_')}_{ep}"] = pd.read_csv(
                 f"{out}/T5_per_library_{i:02d}.csv", index_col=0).iloc[:, 0]
     outc = w1.join(pd.DataFrame(tmp))
-    # difficulty at the SECONDARY endpoint on guided arms (H2): no starting-set targets exist
-    # at 0.95 of the maximum, so every guided run is eligible there
     allg = runs[runs["acquisition"] != "random"]
     sec = allg.groupby("dataset")["sec_at_400"].mean().rename("difficulty_secondary_A400")
     outc = outc.join(sec)
@@ -530,7 +502,6 @@ def main():
                 rho, p = sps.spearmanr(j[c], j[y])
                 rows.append(dict(covariate=c, outcome=y, rho=rho, p=p, n=len(j)))
     R = pd.DataFrame(rows)
-    # Holm over every test run
     order = R["p"].argsort().to_numpy()
     m = len(R)
     holm = np.empty(m)
@@ -547,13 +518,6 @@ def main():
     info["min_p_holm"] = float(R["p_holm"].min())
     outc.join(covs).to_csv(f"{out}/T7_library_summary.csv")
 
-    # ---- T8 scenarios absent from the corpus (complete-case bound)
-    # Two disjoint sets, neither of which carries a trajectory:
-    #   * LinAlgError  -- Georgiev + ordinary least squares on a singular design matrix,
-    #     on RASK and STAB1, at every initial set size. Recorded, with no trajectory.
-    #   * never ran    -- SVR on GB1 pairs, where kernel inference over a 536,962-variant
-    #     pool costs 1-3 h per cycle and the runs outlived every allocation.
-    # Re-verify the second against tools/leipzig_shard_status.py before submission.
     full = pd.read_parquet(args.runs)
     info["n_numerical_failures_absent"] = N_LINALG
     info["n_incomplete_absent"] = N_INCOMPLETE
@@ -563,7 +527,6 @@ def main():
     with open(f"{out}/final_info.json", "w") as fh:
         json.dump(info, fh, indent=2, default=float)
     print(json.dumps(info, indent=2, default=float))
-
 
 if __name__ == "__main__":
     main()

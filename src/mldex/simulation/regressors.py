@@ -41,7 +41,6 @@ from sklearn.preprocessing import StandardScaler
 REGRESSORS = {}
 UNCERTAINTY_NATIVE = {}
 
-
 def register_regressor(name, uncertainty=None):
     def deco(fn):
         REGRESSORS[name] = fn
@@ -49,7 +48,6 @@ def register_regressor(name, uncertainty=None):
             UNCERTAINTY_NATIVE[name] = uncertainty
         return fn
     return deco
-
 
 register_regressor("linear")(lambda: LinearRegression())
 register_regressor("ridge")(lambda: Ridge(alpha=1.0))
@@ -70,7 +68,6 @@ register_regressor("mlp")(lambda: make_pipeline(
     MLPRegressor(hidden_layer_sizes=(256, 64), max_iter=300, early_stopping=True,
                  random_state=0)))
 
-
 @register_regressor("gaussian_process", uncertainty="gp")
 def _gp():
     kernel = ConstantKernel(1.0) * RBF(1.0) + WhiteKernel(0.1)
@@ -78,7 +75,6 @@ def _gp():
         StandardScaler(with_mean=False),
         GaussianProcessRegressor(kernel=kernel, normalize_y=True, alpha=1e-6,
                                  n_restarts_optimizer=0, random_state=0))
-
 
 try:
     from xgboost import XGBRegressor
@@ -104,7 +100,6 @@ try:
 except Exception:  # pragma: no cover
     pass
 
-
 @register_regressor("kermut", uncertainty="gp")
 def _kermut():
     """Kermut-style GP for supervised VEP: composite RBF + linear kernel on (PLM)
@@ -118,7 +113,6 @@ def _kermut():
         GaussianProcessRegressor(kernel=kernel, normalize_y=True, alpha=1e-6,
                                  n_restarts_optimizer=0, random_state=0))
 
-
 @register_regressor("proteinnpt")
 def _proteinnpt():
     """ProteinNPT (non-parametric transformer; ProteinGym supervised SOTA). It consumes
@@ -131,7 +125,6 @@ def _proteinnpt():
         "ProteinNPT needs its repo + checkpoint. MSAs are ready (mldex.simulation.msa); "
         "clone OATML-Markslab/ProteinNPT onto NVME, download a checkpoint, and set "
         f"MLDEX_PROTEINNPT_DIR (currently {repo or 'unset'}). See src/mldex/EXTRAS.md.")
-
 
 def build(name, params=None):
     est = REGRESSORS[name]()

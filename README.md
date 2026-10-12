@@ -74,7 +74,6 @@ its own, so it works the same on one machine as under a scheduler.
 | `make reduce` | cycle logs → one row per campaign |
 | `make analysis` | → every analysis result in `results/derived/final` |
 | `make reproduce` | reduce, then analysis |
-| `make archive` | assemble the Zenodo deposit |
 | `make test` | smoke tests |
 
 Every target is a one-line wrapper around the matching script in `scripts/`.
@@ -101,14 +100,16 @@ With the numbers and their sources: [docs/10-results.md](docs/10-results.md).
 ## Documentation
 
 [docs/](docs/) is the reference — installation, data, benchmark design, configuration,
-running campaigns, analysis, statistics, reproduction, results, repository map,
-troubleshooting and the Zenodo deposit. [docs/README.md](docs/README.md) is the index.
+running campaigns, analysis, statistics, reproduction, results, repository map and
+troubleshooting, plus the pre-registration and the library selection gate.
+[docs/README.md](docs/README.md) is the index.
 
-## Data
+## Data availability
 
 Nothing large is tracked in git. The libraries come from
-[ProteinGym 1.3](https://doi.org/10.5281/zenodo.15293562); the campaign log and every derived
-table are on Zenodo (`10.5281/zenodo.XXXXXXX`). See [docs/03-data.md](docs/03-data.md).
+[ProteinGym 1.3](https://doi.org/10.5281/zenodo.15293562). The campaign log — 557,143
+campaigns, one row each — and every derived table are archived on Zenodo under
+`10.5281/zenodo.XXXXXXX`, licensed CC BY 4.0. See [docs/03-data.md](docs/03-data.md).
 
 ## Citation
 

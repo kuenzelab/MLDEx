@@ -37,7 +37,6 @@ from mldex_config_guide import FAMILY, CHEAP, PLM, balanced_boot, summarise  # n
 
 CHEAP_CPU_H = 0.05
 
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
@@ -48,11 +47,9 @@ def main():
 
     runs, _ = load(a.runs)
     el = runs[~runs["prim_at_start"]].copy()
-    # ESM-C is excluded from every comparison of combinations (preregistration section 3.4)
     g1 = el[(el["acquisition"] == "greedy") & (el["embedding"] != "esmc_600m")].copy()
     cost = runs.groupby(["embedding", "model"])["wall_s"].mean().rename("cpu_h") / 3600
 
-    # E1 PLM gap per library
     x = g1[g1["family"].isin(PLM | CHEAP)].copy()
     x["grp"] = np.where(x["family"].isin(PLM), "P", "C")
     rows = []
@@ -68,7 +65,6 @@ def main():
             rows.append(t.rename(columns={by: "level"}))
     pd.concat(rows).to_csv(f"{out}/E1_plm_gap_per_library.csv", index=False)
 
-    # site/delta vs mean-pooled PLM, per library by n_start
     y = g1[g1["family"].isin({"PLM site/delta", "sequence PLM"})].copy()
     y["grp"] = np.where(y["family"] == "PLM site/delta", "S", "M")
     rows = []
@@ -81,19 +77,16 @@ def main():
         rows.append(t)
     pd.concat(rows).to_csv(f"{out}/E1b_site_gap_per_library.csv", index=False)
 
-    # E2 combination x library
     g1c = g1.copy()
     g1c["combo"] = g1c["embedding"] + "+" + g1c["model"]
     for ep in ("prim_at_100", "prim_at_400"):
         g1c.groupby(["combo", "dataset"])[ep].mean().unstack().to_csv(
             f"{out}/E2_combo_by_library_{ep}.csv")
 
-    # E3 starting-set contamination
     t = runs.groupby(["dataset", "n_start"])["prim_at_start"].mean().reset_index()
     t["analytic_expectation"] = 1 - 0.999 ** t["n_start"]
     t.to_csv(f"{out}/E3_start_contamination.csv", index=False)
 
-    # E4 recommendations
     rec = []
     for ep in ("prim_at_100", "prim_at_400"):
         for ns in (100, 200, 500, 1000):
@@ -111,10 +104,6 @@ def main():
                 rec.append(top)
     pd.concat(rec).to_csv(f"{out}/E4_recommendations.csv", index=False)
 
-    # The same table with ESM-C kept in. ESM-C is excluded everywhere else because its
-    # read-out layer was tuned per landscape and no other representation's was, so its
-    # success is not comparable; this variant exists only for the configuration guide, whose
-    # caption states the caveat.
     g1e = el[el["acquisition"] == "greedy"].copy()
     rec_e = []
     for ep in ("prim_at_100", "prim_at_400"):
@@ -133,7 +122,6 @@ def main():
                 rec_e.append(top)
     pd.concat(rec_e).to_csv(f"{out}/E4_recommendations_with_esmc.csv", index=False)
 
-    # E5 best batch at each budget, library-balanced
     rows = []
     gd = el[el["acquisition"] != "random"]
     for A in (100, 200, 300, 400):
@@ -145,15 +133,10 @@ def main():
                          best=int(m.idxmax()), libs_best=t.idxmax(axis=1).value_counts().to_dict()))
     pd.DataFrame(rows).to_csv(f"{out}/E5_best_batch_by_budget.csv", index=False)
 
-    # E6 family x library
     g1["family"] = g1["embedding"].map(FAMILY)
     for ep in ("prim_at_100", "prim_at_400"):
         g1.groupby(["family", "dataset"])[ep].mean().unstack().to_csv(
             f"{out}/E6_family_by_library_{ep}.csv")
-    # E7 early stopping by batch size: the plateau rule is ten idle CYCLES, i.e. 100 assays of
-    # patience at batch 10 but 1,000 at batch 100, so a budget comparison beyond the first
-    # 100 assays mixes batch size with patience. Libraries whose primary threshold exceeds
-    # 0.95 of the maximum (GFP, STAB2) are excluded: their runs stop on the secondary target.
     es = el[(el["acquisition"] != "random") & (el["thr_prim"] <= 0.95)].copy()
     es["spent"] = es["n_cycles_used"] * es["n_gain"]
     rows = []
@@ -170,7 +153,6 @@ def main():
                              n=len(x)))
     pd.DataFrame(rows).to_csv(f"{out}/T5_early_stop.csv", index=False)
     print("extra tables written")
-
 
 if __name__ == "__main__":
     main()

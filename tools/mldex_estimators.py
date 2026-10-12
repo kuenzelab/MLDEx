@@ -29,7 +29,7 @@ deliberate departures from a naive reading of the pre-registration:
 
 Usage:
     python tools/mldex_estimators.py --runs results/derived/mldex_runs.parquet \
-        --covariates tables/landscape_covariates.csv --out results/derived/first_look
+        --covariates tables/landscape_covariates.csv --out results/derived/descriptive
 """
 import argparse
 import os
@@ -44,7 +44,6 @@ SCEN = ["n_start", "n_gain", "seed"]
 B = 500
 RNG = np.random.default_rng(20260925)
 
-
 def md(df, index=True):
     """Markdown table without the optional `tabulate` dependency."""
     df = df.reset_index() if index else df
@@ -54,11 +53,9 @@ def md(df, index=True):
     body = ["| " + " | ".join(fmt(v) for v in row) + " |" for row in df.itertuples(index=False)]
     return "\n".join([head, sep] + body)
 
-
 def boot_weights(n_clusters, b=B):
     w = RNG.multinomial(n_clusters, np.full(n_clusters, 1 / n_clusters), size=b).astype(float)
-    return np.vstack([np.ones(n_clusters), w])  # row 0 = point estimate
-
+    return np.vstack([np.ones(n_clusters), w])
 
 def factor_sd(d, col, endpoint, clusters=SCEN):
     """Between-level SD of marginal success, with its scenario-bootstrap distribution."""
@@ -74,7 +71,6 @@ def factor_sd(d, col, endpoint, clusters=SCEN):
         means = (W @ sums) / (W @ cnts)
     sd = np.nanstd(means, axis=1, ddof=1)
     return sd[0], sd[1:], dict(zip(lev, means[0]))
-
 
 def paired_diff(d, col, a, b, pair_keys, cluster_keys, endpoint):
     """Mean of (a - b) over matched cells, bootstrapped over clusters."""
@@ -96,7 +92,6 @@ def paired_diff(d, col, a, b, pair_keys, cluster_keys, endpoint):
     lo, hi = np.nanpercentile(est[1:], [2.5, 97.5])
     return est[0], lo, hi, S
 
-
 def i_squared(theta, se):
     ok = np.isfinite(theta) & np.isfinite(se) & (se > 0)
     theta, se = theta[ok], se[ok]
@@ -106,7 +101,6 @@ def i_squared(theta, se):
     k = len(theta)
     i2 = max(0.0, (q - (k - 1)) / q) if q > 0 else 0.0
     return i2, q, stats.chi2.sf(q, k - 1), k
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -132,7 +126,6 @@ def main():
              f"({100 * len(d) / len(runs):.1f}%). Endpoint: `{E}`. "
              f"Guided arms only: {args.guided_only}.\n"]
 
-    # 1. success by library and policy, against a random-sampling expectation
     thr = pd.read_csv(args.runs.replace(".parquet", "_thresholds.csv"), index_col=0)
     t1 = d.groupby(["dataset", "acquisition"])[E].mean().unstack()
     for A in (100, 400):
@@ -141,7 +134,6 @@ def main():
     t1.to_csv(f"{args.out}/success_by_library_policy.csv")
     lines += ["## 1. Success by library and policy\n", md(t1), ""]
 
-    # 2. factor influence per library + heterogeneity
     rows, boots = [], {}
     for lib in libs:
         x = d[d["dataset"] == lib]
@@ -177,7 +169,6 @@ def main():
               md(het, index=False), "",
               f"Kendall's W (agreement of factor rankings across libraries): {kendall_w:.3f}\n"]
 
-    # 3. key contrasts per library
     cells = ["n_start", "n_gain", "seed", "embedding", "model"]
     ct = []
     for lib in ["POOLED"] + libs:
@@ -201,7 +192,6 @@ def main():
     lines += ["## 3. Key contrasts (paired, scenario-cluster bootstrap 95% CI)\n",
               md(ct, index=False), ""]
 
-    # 4. combinations under greedy: library-balanced mean, worst library, cost
     g = d[d["acquisition"] == "greedy"]
     per = g.groupby(["embedding", "model", "dataset"])[E].mean().unstack()
     cost = runs.groupby(["embedding", "model"])["wall_s"].mean() / 3600
@@ -229,7 +219,6 @@ def main():
         lines += [f"### {f} marginals (greedy)\n",
                   md(mm[["balanced_mean", "worst"]]), ""]
 
-    # 5. landscape covariates vs what matters
     cov = pd.read_csv(args.covariates).set_index("library")
     summ = wide.drop(columns=["dominant", "ordering"]).add_prefix("sd_")
     summ = summ.join(ct.set_index("dataset")[["greedy_minus_ei", "batch10_minus_100_at100",
@@ -256,7 +245,6 @@ def main():
               "", "Means by library type:\n", md(lt), ""]
     open(f"{args.out}/REPORT.md", "w").write("\n".join(lines))
     print("\n".join(lines))
-
 
 if __name__ == "__main__":
     main()

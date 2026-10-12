@@ -79,18 +79,9 @@ OUT = ROOT / "results" / "tables"
 
 _MUT = re.compile(r"^([A-Z])(\d+)([A-Z*])$")
 
-# Minimum fraction of a library's multi-mutants whose constituent singles are all
-# measured, below which epistasis is reported as null rather than as a number.
 MIN_EPISTASIS_COVERAGE = 0.25
 
-# Minimum fraction of a library's variants that HAVE a measured Hamming-1 neighbour, below
-# which ruggedness and navigability are reported as null rather than as numbers. Both are
-# graph statistics, and a graph built from a thinly sampled library is mostly isolated
-# vertices: GCN4 is 7% connected and reports 21,081 local optima per 1e5, PARD3b is 37% and
-# reports 29,106. Those are statements about what ProteinGym assayed, not about the
-# landscape, and left in they dominate every correlation the covariate model rests on.
 MIN_CONNECTED_FRACTION = 0.50
-
 
 def parse_mutant(s: str) -> tuple[tuple[int, str], ...] | None:
     """'A23V:K54R' -> ((23,'V'),(54,'R')). None if any token is unparseable."""
@@ -104,7 +95,6 @@ def parse_mutant(s: str) -> tuple[tuple[int, str], ...] | None:
         out.append((int(m.group(2)), m.group(3)))
     return tuple(sorted(out))
 
-
 def load_library(name: str) -> pd.DataFrame:
     """Return (mut, score, n_mut) for one library, dropping unparseable mutant strings."""
     df = pd.read_csv(DATA / f"{name}.csv")
@@ -116,7 +106,6 @@ def load_library(name: str) -> pd.DataFrame:
     out["n_mut"] = out["mut"].map(len)
     return out.reset_index(drop=True)
 
-
 def _neighbour_groups(muts: list[tuple]) -> list[list[int]]:
     """Indices grouped so that every pair inside a group differs at exactly one position."""
     buckets: dict[tuple, list[int]] = defaultdict(list)
@@ -126,7 +115,6 @@ def _neighbour_groups(muts: list[tuple]) -> list[list[int]]:
         if m:
             buckets[m].append(i)
     return [v for v in buckets.values() if len(v) > 1]
-
 
 def epistasis(df: pd.DataFrame) -> dict:
     """Departure of the multi-mutants from an additive model over their constituent singles.
@@ -166,11 +154,6 @@ def epistasis(df: pd.DataFrame) -> dict:
             obs.append(s)
     cov = len(obs) / len(multi)
     if len(obs) < 30 or cov < MIN_EPISTASIS_COVERAGE:
-        # A count floor is not enough. PARD3b clears 30 usable multi-mutants at 1.9%
-        # coverage, and an additive residual measured on 1.9% of a library's combinations
-        # describes which combinations happened to be assayed as much as it describes the
-        # landscape. Below the floor the value is null, for the same reason a substitution
-        # library's is: better absent than quietly unrepresentative.
         return {**blank, "epistasis_n": len(obs), "epistasis_coverage": cov,
                 "epistasis_null_reason": f"coverage {cov:.3f} below "
                                          f"{MIN_EPISTASIS_COVERAGE} or n<30"}
@@ -182,7 +165,6 @@ def epistasis(df: pd.DataFrame) -> dict:
             "epistasis_1_minus_r2": ss_res / ss_tot if ss_tot > 0 else np.nan,
             "epistasis_n": len(obs), "epistasis_coverage": len(obs) / len(multi),
             "wt_score": wt, "wt_in_table": wt_found}
-
 
 def ruggedness_and_navigability(df: pd.DataFrame, target_mask: np.ndarray) -> dict:
     """Local optima per 1e5, and the fraction of variants with an uphill path to a target."""
@@ -228,7 +210,6 @@ def ruggedness_and_navigability(df: pd.DataFrame, target_mask: np.ndarray) -> di
                                   f"{MIN_CONNECTED_FRACTION}"),
             "n_edges_uphill": int(sum(len(a) for a in adj_up))}
 
-
 def seed_to_target(df: pd.DataFrame, target_mask: np.ndarray,
                    seed_frac: float = 0.30) -> dict:
     """Median substitutions from the seeding stratum to the nearest target.
@@ -246,7 +227,6 @@ def seed_to_target(df: pd.DataFrame, target_mask: np.ndarray,
     d = [min(len(set(m) ^ t) for t in tgt) for m in sample]
     return {"seed_to_target_median": float(np.median(d)),
             "seed_to_target_min": float(np.min(d))}
-
 
 def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
                n_gain: int = 100, n_cycles: int = 40,
@@ -271,12 +251,6 @@ def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
     df = load_library(name)
     score = df["score"].to_numpy(float)
     if endpoint == "percentile":
-        # PRIMARY endpoint. A fraction-of-maximum threshold makes the target count a
-        # property of the score distribution's upper tail rather than of the design: on this
-        # set it returns exactly ONE target on 7 of the 16 libraries, at which point a
-        # contrast between two near-zero success rates is arithmetic rather than evidence.
-        # H1 is a between-library comparison and needs a target definition that means the
-        # same thing in each, so the percentile is primary and the fraction is secondary.
         thr = float(np.quantile(score, 1.0 - percentile))
         tmask = score >= thr
     elif endpoint == "fraction_of_maximum":
@@ -312,7 +286,6 @@ def covariates(name: str, r_top: float = 0.95, n_start: int = 1000,
     rec.update(seed_to_target(df, tmask))
     return rec
 
-
 def _library_types(cfg: Path) -> dict:
     """library -> library_type, read from config. Never inferred from the data.
 
@@ -331,7 +304,6 @@ def _library_types(cfg: Path) -> dict:
             if isinstance(e, dict) and e.get("name") and e.get("library_type"):
                 out[e["name"]] = e["library_type"]
     return out
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -374,7 +346,6 @@ def main() -> int:
     print(corr.round(2).to_string())
     print(f"\nwrote {args.out}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

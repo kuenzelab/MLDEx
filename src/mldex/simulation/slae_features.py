@@ -53,7 +53,6 @@ import numpy as np
 _MODEL = {}
 _WT = {}
 
-
 def _wt_context(ds):
     if ds not in _WT:
         from .structures import pdb_path
@@ -64,14 +63,12 @@ def _wt_context(ds):
         _WT[ds] = (pdb, wt_sequence(ds))
     return _WT[ds]
 
-
 def _faspr_bin():
     b = os.environ.get("MLDEX_FASPR")
     if not b or not os.path.exists(b):
         raise RuntimeError("slae needs the FASPR binary via MLDEX_FASPR "
                            "(built by src/mldex/env/setup_slae.sh).")
     return b
-
 
 def _renumber_atoms(pdb):
     """Rewrite ATOM/HETATM serials 1..N. FASPR resets serials per residue, which
@@ -87,7 +84,6 @@ def _renumber_atoms(pdb):
                 line = line[:6] + f"{n:>5}" + line[11:]
             f.write(line)
 
-
 def _faspr_build(wt_pdb, seq, out_pdb):
     """Repack side chains for `seq` on the WT backbone (fixed backbone = B1)."""
     faspr = _faspr_bin()
@@ -102,10 +98,8 @@ def _faspr_build(wt_pdb, seq, out_pdb):
     _renumber_atoms(out_pdb)
     return out_pdb
 
-
 def _mutated_positions(seq, wt):
     return [i for i in range(min(len(seq), len(wt))) if seq[i] != wt[i]]
-
 
 def _idx_to_code(i):
     """Base-26 letters-only code (e.g. 0->'va', 26->'vaa'). SLAE's loader reads
@@ -118,7 +112,6 @@ def _idx_to_code(i):
         s = chr(97 + r) + s
     return "v" + s
 
-
 def _ca_coords(pdb):
     import numpy as _np
     ca = {}
@@ -129,7 +122,6 @@ def _ca_coords(pdb):
                     [float(line[30:38]), float(line[38:46]), float(line[46:54])])
     return ca
 
-
 def _crop_resnums(muts0, radius_a, ca):
     """Resnums (1-based) within radius_a of any mutated position (by CA distance)."""
     import numpy as _np
@@ -139,7 +131,6 @@ def _crop_resnums(muts0, radius_a, ca):
         if any(_np.linalg.norm(c - m) <= radius_a for m in mut_ca):
             keep.add(ri)
     return keep
-
 
 def _crop_pdb(in_pdb, out_pdb, keep_resnums):
     """Write only residues in keep_resnums (1-based); return sorted kept resnums."""
@@ -153,7 +144,6 @@ def _crop_pdb(in_pdb, out_pdb, keep_resnums):
                 kept.append(int(line[22:26]))
             fo.write(line)
     return sorted(set(kept))
-
 
 def _load_slae():
     """Load the SLAE encoder + featurizer once. Returns (encoder, featurizer, device).
@@ -185,9 +175,7 @@ def _load_slae():
         _MODEL[ckpt] = (encoder, featurizer, device)
     return _MODEL[ckpt]
 
-
 _PARALLEL_PREPROCESS = [True]
-
 
 def _preprocess_slice(codes, pdb_dir, proc):
     """Construct a ProteinDataset over `codes` to trigger process() -> writes one
@@ -197,7 +185,6 @@ def _preprocess_slice(codes, pdb_dir, proc):
     SLAE.ProteinDataset(pdb_codes=list(codes), pdb_dir=pdb_dir,
                         processed_dir=proc, in_memory=False, format="pdb")
     return len(codes)
-
 
 def _encode_dir_once(pdb_dir):
     """Encode every *.pdb in pdb_dir -> {code(str): (N_res, 128) float32}, GPU-batched.
@@ -252,7 +239,6 @@ def _encode_dir_once(pdb_dir):
     finally:
         shutil.rmtree(proc, ignore_errors=True)
 
-
 def _encode_dir(pdb_dir):
     """`_encode_dir_once` with a retry on transient torch.load failures.
 
@@ -275,7 +261,6 @@ def _encode_dir(pdb_dir):
                 raise
             _time.sleep(2 * (_try + 1))
 
-
 def _njobs():
     n = os.environ.get("MLDEX_SLAE_NJOBS")
     if n:
@@ -284,7 +269,6 @@ def _njobs():
         return max(1, len(os.sched_getaffinity(0)) - 1)
     except Exception:
         return max(1, (os.cpu_count() or 2) - 1)
-
 
 def slae_residues(sequences):
     """Generator: per-variant (L,128) SLAE per-residue reps, in input order.
@@ -358,11 +342,9 @@ def slae_residues(sequences):
                                 out[j] = emb[j]
                 yield np.asarray(out, dtype=np.float32)
 
-
 def slae_encode(sequences):
     """Pooled (mean-over-residues) SLAE embedding -> (n, 128)."""
     return np.asarray([r.mean(0) for r in slae_residues(sequences)], dtype=np.float32)
-
 
 def register():
     """Register `slae` (pooled) + its residue provider; pooling.py then exposes

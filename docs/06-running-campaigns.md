@@ -117,10 +117,8 @@ MLDEX_MATRIX_CACHE_MAX=2 python -m mldex.run.campaign ...
 
 Lower it first when workers are being OOM-killed. Lowering `--n-jobs` is the blunter fix.
 
-Predicting over the unlabelled pool used to materialise a full in-RAM copy of the matrix per
-worker by fancy-indexing a memmap; it now uses a lazy block-wise view. The fix was proven
-bit-identical across every regressor and acquisition before it was trusted — see
-[changelog.md](changelog.md).
+Predicting over the unlabelled pool uses a lazy block-wise view of the memmap rather than
+fancy-indexing it, which would materialise a full in-RAM copy per worker.
 
 ## Output
 
@@ -140,7 +138,5 @@ Worth knowing before you spend anything:
 - **Size the tail from the per-run worst case.** The tail of a sweep is the expensive runs by
   construction, so a budget extrapolated from the runs that finished first is always too
   small.
-
-The full history, including what each mistake cost, is in [the changelog](changelog.md).
 
 Next: [07 — Analysis](07-analysis.md) turns these logs into one row per campaign.

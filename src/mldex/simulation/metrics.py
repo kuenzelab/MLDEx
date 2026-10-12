@@ -17,12 +17,10 @@ clamped to len(y_true).
 import numpy as np
 from scipy.stats import rankdata
 
-
 def _order(y_true, y_pred):
     yt = np.asarray(y_true, float)
     yp = np.asarray(y_pred, float)
     return sorted(range(len(yp)), key=lambda i: (-yp[i], -yt[i], i))
-
 
 def spearman(y_true, y_pred):
     yt = np.asarray(y_true, float)
@@ -33,7 +31,6 @@ def spearman(y_true, y_pred):
     da, db = a - a.mean(), b - b.mean()
     den = np.sqrt((da**2).sum() * (db**2).sum())
     return float(da.dot(db) / den) if den > 1e-12 else float("nan")
-
 
 def ndcg_at_k(y_true, y_pred, k):
     yt = np.asarray(y_true, float)
@@ -47,7 +44,6 @@ def ndcg_at_k(y_true, y_pred, k):
     idcg = float((np.sort(yt)[::-1][:k] * disc).sum())
     return dcg / idcg if idcg > 0 else float("nan")
 
-
 def top_k_recall(y_true, y_pred, k):
     yt = np.asarray(y_true, float)
     n = len(yt)
@@ -57,7 +53,6 @@ def top_k_recall(y_true, y_pred, k):
     true_top = set(sorted(range(n), key=lambda i: (-yt[i], i))[:k])
     pred_top = set(_order(yt, y_pred)[:k])
     return len(true_top & pred_top) / k
-
 
 def top_percent_enrichment(y_true, y_pred, pct):
     yt = np.asarray(y_true, float)

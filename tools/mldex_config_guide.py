@@ -51,7 +51,6 @@ FAMILY = {
 CHEAP = {"one-hot", "substitution matrix", "physicochemical"}
 PLM = {"sequence PLM", "structure-aware PLM", "PLM site/delta"}
 
-
 def md(df, index=True, digits=3):
     df = df.reset_index() if index else df
     fmt = lambda v: f"{v:.{digits}f}" if isinstance(v, (float, np.floating)) else str(v)
@@ -59,7 +58,6 @@ def md(df, index=True, digits=3):
     sep = "|" + "---|" * len(df.columns)
     body = ["| " + " | ".join(fmt(v) for v in r) + " |" for r in df.itertuples(index=False)]
     return "\n".join([head, sep] + body)
-
 
 def balanced_boot(d, item_cols, endpoint):
     """Library-balanced mean of `endpoint` per item, with bootstrap draws (B x items)."""
@@ -78,11 +76,10 @@ def balanced_boot(d, item_cols, endpoint):
         W = np.vstack([np.ones(S), W])
         with np.errstate(invalid="ignore", divide="ignore"):
             per_lib.append((W @ s) / (W @ c))
-    stack = np.stack(per_lib)            # libs x (B+1) x items
-    bal = np.nanmean(stack, axis=0)       # (B+1) x items
+    stack = np.stack(per_lib)
+    bal = np.nanmean(stack, axis=0)
     n_libs = np.isfinite(stack[:, 0, :]).sum(axis=0)
     return items.drop(columns="_i"), bal, n_libs
-
 
 def summarise(items, bal, n_libs, name="success"):
     out = items.copy()
@@ -91,7 +88,6 @@ def summarise(items, bal, n_libs, name="success"):
     out["hi"] = np.nanpercentile(bal[1:], 97.5, axis=0)
     out["n_libs"] = n_libs
     return out
-
 
 def paired_gap(d, endpoint, group_a, group_b, by, pair):
     """Library-balanced paired gap mean(A) - mean(B) within `pair` cells, split by `by`."""
@@ -116,7 +112,6 @@ def paired_gap(d, endpoint, group_a, group_b, by, pair):
                      "gap": m[0], "lo": np.percentile(m[1:], 2.5),
                      "hi": np.percentile(m[1:], 97.5), "n_libs": len(libs)})
     return pd.DataFrame(rows)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -150,7 +145,6 @@ def main():
          f"assay budget), {len(d):,} runs, runs with a target in the starting set excluded. "
          "Library-balanced means, scenario-bootstrap 95% intervals.\n"]
 
-    # A. every combination, with its tie to the best
     items, bal, nl = balanced_boot(d, ["embedding", "model"], E)
     combo = summarise(items, bal, nl)
     best = int(np.nanargmax(bal[0]))
@@ -172,7 +166,6 @@ def main():
           md(cheapest[["embedding", "model", "family", "success", "cpu_h"]]), "",
           "Bottom 10:\n", md(combo.tail(10)[["embedding", "model", "success", "cpu_h"]]), ""]
 
-    # A2. by library type and size class
     for grp in ("library_type", "library_size"):
         rows = []
         for lev, x in d.groupby(grp, observed=True):
@@ -185,7 +178,6 @@ def main():
         L += [f"### Top 5 combinations by {grp}\n",
               md(t[[grp, "embedding", "model", "success", "lo", "hi", "n_libs"]], index=False), ""]
 
-    # B. family x regressor
     it, b, n = balanced_boot(d, ["family", "model"], E)
     fr = summarise(it, b, n).pivot(index="family", columns="model", values="success")
     fr["row_mean"] = fr.mean(axis=1)
@@ -194,7 +186,6 @@ def main():
     fr.to_csv(f"{args.out}/family_x_regressor.csv")
     L += ["## B. Representation family x regressor\n", md(fr), ""]
 
-    # C/D. family x n_start, family x n_gain, and best regressor per family x n_start
     for fac in ("n_start", "n_gain"):
         it, b, n = balanced_boot(d, ["family", fac], E)
         t = summarise(it, b, n)
@@ -211,7 +202,6 @@ def main():
     rec.to_csv(f"{args.out}/best_regressor_by_family_nstart.csv")
     L += ["### Best regressor for each family at each initial set size\n", md(rec), ""]
 
-    # E. PLM advantage over cheap encodings, paired within scenario x regressor
     pair = ["dataset", "n_start", "n_gain", "seed", "model"]
     L += ["## E. PLM advantage over cheap encodings (paired, pp of success)\n",
           "A = sequence / structure-aware PLM and PLM site/delta; B = one-hot, "
@@ -230,7 +220,6 @@ def main():
 
     open(f"{args.out}/REPORT.md", "w").write("\n".join(L))
     print("\n".join(L))
-
 
 if __name__ == "__main__":
     main()

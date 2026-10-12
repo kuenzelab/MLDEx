@@ -66,10 +66,8 @@ CAPABILITIES = {
     "slae":            {"runs_now": False, "requires": "SLAE env (torch2.6/PyG2.7) + FASPR + WT all-atom PDB; all-atom local structure enc -> site:/delta:slae. See env/setup_slae.sh"},
 }
 
-
 def _need(msg):
     raise RuntimeError(msg + "  See src/mldex/EXTRAS.md.")
-
 
 _KIDERA = {
     "A": [-1.56, -1.67, -0.97, -0.27, -0.93, -0.78, -0.20, -0.08, 0.21, -0.48],
@@ -94,13 +92,11 @@ _KIDERA = {
     "V": [-0.74, -0.71, 2.04, -0.40, 0.50, -0.81, -1.07, 0.06, -0.46, 0.65],
 }
 
-
 @register_embedding("kidera")
 def _kidera(sequences):
     zero = [0.0] * 10
     return np.asarray([[v for a in s for v in _KIDERA.get(a, zero)] for s in sequences],
                       dtype=np.float32)
-
 
 @register_residues("kidera")
 def _kidera_residues(sequences):
@@ -108,18 +104,12 @@ def _kidera_residues(sequences):
     for s in sequences:
         yield np.asarray([_KIDERA.get(a, zero) for a in s], dtype=np.float32)
 
-
 register_embedding("aug:onehot+esm2")(make_concat("one_hot", "esm2_t33_650M"))
 register_embedding("aug:onehot+prot_t5")(make_concat("one_hot", "prot_t5"))
 
-
-# Layers selected on the PUBLISHED 4-library corpus. Kept so those libraries stay
-# reproducible when no sweep output is present; superseded per-library by
-# config/esmc_layers.json when the sweep has run (see _esmc_layer).
 ESMC_LAYERS = {"GFP": 2, "PHOT": 28, "RASK": 0, "YAP1": 7}
 
 _SWEPT_LAYERS: dict | None = None
-
 
 def _swept_layers() -> dict:
     """Per-library layers chosen by run/esmc_layer_sweep.py, or {} if it has not run.
@@ -142,7 +132,6 @@ def _swept_layers() -> dict:
             _SWEPT_LAYERS = {}
     return _SWEPT_LAYERS
 
-
 def _esmc_layer():
     """Resolve the ESM-C hidden layer for the current encode.
 
@@ -162,7 +151,6 @@ def _esmc_layer():
     if lib in swept:
         return swept[lib]
     return ESMC_LAYERS.get(lib)
-
 
 def _esm_c_residues(model_name="esmc_600m"):
     """Per-residue (L, d) reps from ESM-C (BOS/EOS stripped).
@@ -205,17 +193,14 @@ def _esm_c_residues(model_name="esmc_600m"):
                 yield emb[1:1 + len(s)].float().cpu().numpy()
     return residues
 
-
 def _esm_c(model_name="esmc_600m"):
     res = _esm_c_residues(model_name)
     def encode(sequences):
         return np.asarray([r.mean(0) for r in res(sequences)], dtype=np.float32)
     return encode
 
-
 register_embedding("esmc_600m")(_esm_c("esmc_600m"))
 register_residues("esmc_600m")(_esm_c_residues("esmc_600m"))
-
 
 def _ankh_residues(size="base"):
     """Per-residue (L, d) reps from an Ankh T5 encoder (residue tokens only)."""
@@ -244,28 +229,23 @@ def _ankh_residues(size="base"):
                     yield out[k, :len(s)].float().cpu().numpy()
     return residues
 
-
 def _ankh(size="base"):
     res = _ankh_residues(size)
     def encode(sequences):
         return np.asarray([r.mean(0) for r in res(sequences)], dtype=np.float32)
     return encode
 
-
 register_embedding("ankh_base")(_ankh("base"))
 register_embedding("ankh_large")(_ankh("large"))
 register_residues("ankh_base")(_ankh_residues("base"))
 register_residues("ankh_large")(_ankh_residues("large"))
-
 
 def _saprot(sequences):
     """SaProt 650M structure-aware embedding (foldseek 3Di + HF SaProt)."""
     from .saprot_features import make_encoder
     return make_encoder("saprot_650m")(sequences)
 
-
 register_embedding("saprot_650m")(_saprot)
-
 
 def _msa_transformer(sequences):
     """Evolutionary ZS score per variant via MSA Transformer (fair-esm esm_msa1b),
@@ -312,9 +292,7 @@ def _msa_transformer(sequences):
         feats.append([tot])
     return np.asarray(feats, dtype=np.float32)
 
-
 register_embedding("msa_transformer")(_msa_transformer)
-
 
 def _tranception(sequences):
     """Tranception autoregressive ZS score per variant (mean per-token log-likelihood),
@@ -368,9 +346,7 @@ def _tranception(sequences):
             feats.append([float(-out.loss.item())])
     return np.asarray(feats, dtype=np.float32)
 
-
 register_embedding("tranception")(_tranception)
-
 
 def _esm_if1(sequences):
     """ESM-IF1 inverse-folding per-position AA log-probs (n, L). Implemented in
@@ -378,9 +354,7 @@ def _esm_if1(sequences):
     from .esm_if_features import encode as _if_encode
     return _if_encode(sequences)
 
-
 register_embedding("esm_if1")(_esm_if1)
-
 
 def esmfold_pdb(sequence):
     try:
@@ -394,19 +368,14 @@ def esmfold_pdb(sequence):
     with torch.no_grad():
         return model.infer_pdb(sequence)
 
-
 def _esmfold(sequences):
     _need("ESMFold is a structure generator, not a per-variant embedding. Use "
           "mldex.simulation.extras.esmfold_pdb(seq) to produce PDBs for SaProt/ESM-IF.")
 
-
 register_embedding("esmfold")(_esmfold)
-
-
 
 register_embedding("esmc_300m")(_esm_c("esmc_300m"))
 register_residues("esmc_300m")(_esm_c_residues("esmc_300m"))
-
 
 def _progen2(mid="jinyuan22/ProGen2-base"):
     def encode(sequences):
@@ -432,9 +401,7 @@ def _progen2(mid="jinyuan22/ProGen2-base"):
         return np.asarray(feats, dtype=np.float32)
     return encode
 
-
 register_embedding("progen2_base")(_progen2("jinyuan22/ProGen2-base"))
-
 
 def _ankh3(mid="ElnaggarLab/ankh3-large"):
     def encode(sequences):
@@ -461,18 +428,14 @@ def _ankh3(mid="ElnaggarLab/ankh3-large"):
         return np.asarray(feats, dtype=np.float32)
     return encode
 
-
 register_embedding("ankh3_large")(_ankh3("ElnaggarLab/ankh3-large"))
-
 
 def _esm3_open(sequences):
     _need("ESM-3 open: accept the gated license for HF "
           "'EvolutionaryScale/esm3-sm-open-v1', install the 'esm' SDK, and provide a "
           "sequence conditional-LL scorer (generation-focused; ~ESM-2 for fitness).")
 
-
 register_embedding("esm3_open")(_esm3_open)
-
 
 def _prosst(sequences):
     """ProSST structure-aware per-position AA log-probs (n, L). Implemented in
@@ -480,23 +443,19 @@ def _prosst(sequences):
     from .prosst_features import encode as _prosst_encode
     return _prosst_encode(sequences)
 
-
 def _venus_rem(sequences):
     """VenusREM = ProSST structure log-probs fused with MSA column frequencies (n, L).
     Implemented in mldex.simulation.venus_rem_features; needs the ProSST repo + WT PDB + MSA."""
     from .venus_rem_features import encode as _vr_encode
     return _vr_encode(sequences)
 
-
 def _protssn(sequences):
     _need("ProtSSN (structure GNN, no MSA; VenusREM backbone): clone github.com/ai4protein/ProtSSN, "
           "provide WT PDB (MLDEX_PDB_DIR). Ensemble ZS scalar -> (n,1).")
 
-
 def _s3f(sequences):
     _need("S3F (Sequence-Structure-Surface, NeurIPS'24): clone github.com/DeepGraphLearning/S3F, "
           "provide WT PDB + surface mesh (MLDEX_PDB_DIR). ZS scalar -> (n,1).")
-
 
 def _proteinmpnn_probs(sequences):
     """Structure-conditioned per-position AA log-probs (ProteinMPNN, unconditional):
@@ -505,33 +464,27 @@ def _proteinmpnn_probs(sequences):
     from .proteinmpnn_features import encode as _mpnn_encode
     return _mpnn_encode(sequences)
 
-
 def _saprot_35m(sequences):
     """SaProt 35M structure-aware embedding (cheaper; foldseek 3Di + HF SaProt)."""
     from .saprot_features import make_encoder
     return make_encoder("saprot_35m")(sequences)
 
-
 def _gemme(sequences):
     _need("GEMME (evolutionary epistatic ZS): install GEMME (Java) + a per-protein MSA "
           "(mldex.simulation.msa); run GEMME to score variants -> (n,1) scalar.")
-
 
 for _n, _fn in [("prosst", _prosst), ("venus_rem", _venus_rem), ("protssn", _protssn),
                 ("s3f", _s3f), ("proteinmpnn_probs", _proteinmpnn_probs),
                 ("saprot_35m", _saprot_35m), ("gemme", _gemme)]:
     register_embedding(_n)(_fn)
 
-
 from . import slae_features  # noqa: E402
 slae_features.register()
-
 
 def _print_capabilities():
     for name, cap in CAPABILITIES.items():
         flag = "RUNS NOW " if cap.get("runs_now") else "needs deps"
         print(f"  {name:20} [{flag}] requires: {cap['requires']}")
-
 
 if __name__ == "__main__":
     print("mldex extras capabilities:")

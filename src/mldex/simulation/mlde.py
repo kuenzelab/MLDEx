@@ -32,7 +32,6 @@ from . import regressors as R
 from .acquisition import ACQUISITIONS
 from .metrics import ndcg_at_k, top_k_recall, spearman
 
-
 @dataclass
 class MLDEConfig:
     """MLDEConfig.
@@ -51,21 +50,19 @@ class MLDEConfig:
     n_cycles: int = 40
     r_top: float = 0.95
     delta_excl: float = 999.0
-    start: str = "ddg"          # stable-sorted stability stratum; "ddg_unstable" reproduces the published corpus, "random" seeds uniformly
+    start: str = "ddg"
     n_cancel: int = 10
     ensemble_k: int = 3
     hpo_every: int = 0
-    hpo_mode: str = "per_search_space"   # "per_search_space" (equalised) | "flat" (legacy)
-    hpo_trials: int = 20                 # used only when hpo_mode == "flat"
+    hpo_mode: str = "per_search_space"
+    hpo_trials: int = 20
     hpo_trials_per_hyperparameter: int = 10
     hpo_trials_min: int = 20
     hpo_cv: int = 3
     global_seed: int | None = 20260806
 
-
 def _needs_std(acq):
     return acq in ("ei", "ucb", "thompson")
-
 
 def _uncertainty_source(model_name, acq):
     """How the per-candidate std fed to EI/UCB/Thompson is obtained — for audit.
@@ -78,11 +75,9 @@ def _uncertainty_source(model_name, acq):
     unc = R.UNCERTAINTY_NATIVE.get(model_name)
     return {"gp": "native_gp", "tree": "native_tree"}.get(unc, "bootstrap")
 
-
 _PRED_BLOCK_BYTES = int(float(os.environ.get("MLDEX_PRED_BLOCK_BYTES")
                                              or os.environ.get("MLDEX_PRED_BLOCK_BYTES")
                                              or 256e6))
-
 
 class _PoolView:
     """A lazy stand-in for ``X[pool]`` that never materialises the whole slice.
@@ -123,7 +118,6 @@ class _PoolView:
         for s in range(0, len(self.pool), step):
             yield np.asarray(self.X[self.pool[s:s + step]])
 
-
 def _over_pool(fn, Xpool):
     """Apply ``fn`` blockwise over a pool and concatenate along the sample axis.
 
@@ -133,7 +127,6 @@ def _over_pool(fn, Xpool):
     if not isinstance(Xpool, _PoolView):
         return fn(Xpool)
     return np.concatenate([np.asarray(fn(b)) for b in Xpool.blocks()], axis=-1)
-
 
 def _native_std(m, Xpool):
     """Posterior mean+std from an estimator (or pipeline) whose final step
@@ -153,9 +146,7 @@ def _native_std(m, Xpool):
     out = _over_pool(_one, Xpool)
     return np.asarray(out[0], float), np.asarray(out[1], float)
 
-
 _BOOTSTRAP_MAX = 10
-
 
 def _fit_predict(model_name, Xtr, ytr, Xpool, need_std, rng, k, params=None):
     """_fit_predict.
@@ -188,7 +179,6 @@ def _fit_predict(model_name, Xtr, ytr, Xpool, need_std, rng, k, params=None):
         preds.append(_over_pool(m.predict, Xpool))
     per = np.stack(preds)
     return per.mean(0), per.std(0)
-
 
 def _select_start(y, ddg, cfg, rng, target):
     """_select_start.
@@ -227,7 +217,6 @@ def _select_start(y, ddg, cfg, rng, target):
         return rng.choice(pool, size=min(cfg.n_start, len(pool)), replace=False)
     return rng.choice(elig, size=min(cfg.n_start, len(elig)), replace=False)
 
-
 def _resolve_trials(cfg, model: str) -> int:
     """Optuna trials for this run, under the configured tuning protocol.
 
@@ -249,7 +238,6 @@ def _resolve_trials(cfg, model: str) -> int:
                       per_hyperparameter=int(cfg.hpo_trials_per_hyperparameter),
                       minimum=int(cfg.hpo_trials_min))
 
-
 def _seed_everything(seed: int) -> None:
     """Seed every global RNG a run can reach, so a campaign is reproducible by seed.
 
@@ -262,7 +250,6 @@ def _seed_everything(seed: int) -> None:
     _random.seed(seed)
     np.random.seed(seed % (2 ** 32 - 1))
     os.environ.setdefault("PYTHONHASHSEED", str(seed))
-
 
 def _ckpt_path(cfg: MLDEConfig, n_library: int):
     """Where this run's mid-run checkpoint lives, or None when checkpointing is off.
@@ -277,7 +264,6 @@ def _ckpt_path(cfg: MLDEConfig, n_library: int):
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, _hashlib.sha1(key.encode()).hexdigest() + ".ckpt.npz")
 
-
 def _ckpt_save(path, state):
     """Atomically persist the loop state after a completed cycle.
 
@@ -290,11 +276,9 @@ def _ckpt_save(path, state):
     if not path:
         return
     tmp = path + ".tmp"
-    # a file object, not a name: np.savez would otherwise append .npz to the temp name
     with open(tmp, "wb") as fh:
         np.savez(fh, state=np.frombuffer(_pickle.dumps(state, 4), dtype=np.uint8))
     os.replace(tmp, path)
-
 
 def _ckpt_load(path):
     if not path or not os.path.exists(path):
@@ -303,8 +287,7 @@ def _ckpt_load(path):
         with np.load(path, allow_pickle=False) as z:
             return _pickle.loads(z["state"].tobytes())
     except Exception:
-        return None          # a torn file is discarded, not fatal: the run simply restarts
-
+        return None
 
 def run_mlde(X, y, ddg, cfg: MLDEConfig):
     """Run one MLDE simulation; return a result dict (+ per-cycle trajectory).
@@ -391,8 +374,6 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
             from .hpo import tune
             hpo_params = tune(cfg.model, Xtr, ytr, seed=cfg.seed,
                               n_trials=_resolve_trials(cfg, cfg.model), cv=cfg.hpo_cv)
-        # _PoolView, not X[pool]: the latter copies every pooled row into RAM per worker
-        # (19.2 GB for GB1pairs x one_hot) and OOM-killed the pilot in eight minutes.
         Xpool = _PoolView(X, pool)
         mean, std = _fit_predict(cfg.model, Xtr, ytr, Xpool, need_std, rng,
                                  cfg.ensemble_k, params=hpo_params)
@@ -435,7 +416,7 @@ def run_mlde(X, y, ddg, cfg: MLDEConfig):
     status = "success" if success else exit_reason
     if ckpt_path and status != "timeout":
         try:
-            os.remove(ckpt_path)      # terminal result recorded; the checkpoint is spent
+            os.remove(ckpt_path)
         except OSError:
             pass
     return {"success": bool(success), "cycles": cycle, "best_score": best_known,

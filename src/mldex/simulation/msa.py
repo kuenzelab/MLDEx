@@ -22,15 +22,9 @@ import time
 
 import pandas as pd
 
-# Reuse the loader's DATA_DIR rather than recomputing one. This module had its own,
-# rooted at the PACKAGE (src/mldex/Data/Protein_Gym_Datasets), which exists nowhere -- so
-# every encoder needing the wild-type sequence (prosst, venus_rem, and every site:/delta:
-# variant) failed with FileNotFoundError and was recorded as a skip on the cluster.
 from .data import DATA_DIR  # noqa: E402
-# Same story as DATA_DIR: this pointed inside the package. Defer to the one resolver.
 from .structures import MSA_DIR  # noqa: E402,F401
 COLABFOLD_HOST = "https://api.colabfold.com"
-
 
 def wt_sequence(dataset):
     """WT protein sequence: prefer a stored protein_sequence column, else revert
@@ -46,7 +40,6 @@ def wt_sequence(dataset):
         if 0 <= pos < len(seq):
             seq[pos] = m[0]
     return "".join(seq)
-
 
 def run_mmseqs2(sequence, mode="env", poll=5.0, timeout=1800):
     """Submit one sequence to the ColabFold MMseqs2 API; return merged a3m text."""
@@ -81,7 +74,6 @@ def run_mmseqs2(sequence, mode="env", poll=5.0, timeout=1800):
         raise RuntimeError("no .a3m in MMseqs2 result")
     return "\n".join(a3ms)
 
-
 def generate_msa(dataset, force=False):
     os.makedirs(MSA_DIR, exist_ok=True)
     out = os.path.join(MSA_DIR, f"{dataset}.a3m")
@@ -96,7 +88,6 @@ def generate_msa(dataset, force=False):
     n = sum(1 for line in a3m.splitlines() if line.startswith(">"))
     print(f"[msa] {dataset}: {n} sequences -> {out}", flush=True)
     return out
-
 
 def read_a3m(path, max_seqs=256):
     """Read an a3m as (headers, seqs); drop insertions (lowercase); subsample."""
@@ -118,7 +109,6 @@ def read_a3m(path, max_seqs=256):
         headers = [headers[i] for i in idx]; seqs = [seqs[i] for i in idx]
     return headers, seqs
 
-
 def main(argv=None):
     datasets = argv or ["YAP1", "RASK", "GFP", "PHOT"]
     for ds in datasets:
@@ -126,7 +116,6 @@ def main(argv=None):
             generate_msa(ds)
         except Exception as e:
             print(f"[msa] {ds}: FAILED ({type(e).__name__}: {e})", flush=True)
-
 
 if __name__ == "__main__":
     main(sys.argv[1:] or None)

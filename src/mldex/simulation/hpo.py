@@ -39,30 +39,24 @@ try:
 except Exception:  # pragma: no cover
     _HAVE_OPTUNA = False
 
-
 def _sp_ridge(t):
     return {"alpha": t.suggest_float("alpha", 1e-3, 1e2, log=True)}
-
 
 def _sp_lasso(t):
     return {"alpha": t.suggest_float("alpha", 1e-4, 1e0, log=True)}
 
-
 def _sp_elastic_net(t):
     return {"alpha": t.suggest_float("alpha", 1e-4, 1e0, log=True),
             "l1_ratio": t.suggest_float("l1_ratio", 0.05, 0.95)}
-
 
 def _sp_svr(t):
     return {"svr__C": t.suggest_float("C", 1e-1, 1e3, log=True),
             "svr__epsilon": t.suggest_float("epsilon", 1e-3, 3e-1, log=True),
             "svr__gamma": t.suggest_categorical("gamma", ["scale", "auto"])}
 
-
 def _sp_knn(t):
     return {"n_neighbors": t.suggest_int("n_neighbors", 3, 25),
             "weights": t.suggest_categorical("weights", ["uniform", "distance"])}
-
 
 def _sp_forest(t):
     return {"n_estimators": t.suggest_int("n_estimators", 100, 400, step=50),
@@ -70,13 +64,11 @@ def _sp_forest(t):
             "max_features": t.suggest_categorical("max_features", ["sqrt", "log2", 1.0]),
             "min_samples_leaf": t.suggest_int("min_samples_leaf", 1, 5)}
 
-
 def _sp_hist_gbr(t):
     return {"learning_rate": t.suggest_float("learning_rate", 2e-2, 3e-1, log=True),
             "max_leaf_nodes": t.suggest_int("max_leaf_nodes", 15, 63),
             "l2_regularization": t.suggest_float("l2_regularization", 1e-3, 1e1, log=True),
             "min_samples_leaf": t.suggest_int("min_samples_leaf", 10, 40)}
-
 
 def _sp_gbr(t):
     return {"n_estimators": t.suggest_int("n_estimators", 100, 400, step=50),
@@ -84,17 +76,14 @@ def _sp_gbr(t):
             "max_depth": t.suggest_int("max_depth", 2, 5),
             "subsample": t.suggest_float("subsample", 0.6, 1.0)}
 
-
 def _sp_mlp(t):
     return {"mlpregressor__alpha": t.suggest_float("alpha", 1e-6, 1e-1, log=True),
             "mlpregressor__learning_rate_init":
                 t.suggest_float("lr_init", 1e-4, 1e-2, log=True)}
 
-
 def _sp_gp(t):
     return {"gaussianprocessregressor__alpha":
             t.suggest_float("alpha", 1e-8, 1e-1, log=True)}
-
 
 def _sp_xgb(t):
     return {"n_estimators": t.suggest_int("n_estimators", 100, 500, step=50),
@@ -104,7 +93,6 @@ def _sp_xgb(t):
             "colsample_bytree": t.suggest_float("colsample_bytree", 0.6, 1.0),
             "reg_lambda": t.suggest_float("reg_lambda", 1e-3, 1e1, log=True)}
 
-
 def _sp_lgbm(t):
     return {"n_estimators": t.suggest_int("n_estimators", 100, 500, step=50),
             "num_leaves": t.suggest_int("num_leaves", 15, 127),
@@ -112,12 +100,10 @@ def _sp_lgbm(t):
             "subsample": t.suggest_float("subsample", 0.6, 1.0),
             "colsample_bytree": t.suggest_float("colsample_bytree", 0.6, 1.0)}
 
-
 def _sp_catboost(t):
     return {"depth": t.suggest_int("depth", 4, 8),
             "learning_rate": t.suggest_float("learning_rate", 2e-2, 3e-1, log=True),
             "iterations": t.suggest_int("iterations", 200, 600, step=100)}
-
 
 SEARCH_SPACES = {
     "ridge": _sp_ridge, "lasso": _sp_lasso, "elastic_net": _sp_elastic_net,
@@ -127,10 +113,8 @@ SEARCH_SPACES = {
     "xgboost": _sp_xgb, "lightgbm": _sp_lgbm, "catboost": _sp_catboost,
 }
 
-
 def has_space(model):
     return model in SEARCH_SPACES
-
 
 class _CountingTrial:
     """A stand-in trial that records how many hyperparameters a search space asks for."""
@@ -156,7 +140,6 @@ class _CountingTrial:
         self.n += 1
         return choices[0]
 
-
 def n_hyperparameters(model: str) -> int:
     """How many hyperparameters `model`'s search space tunes.
 
@@ -174,7 +157,6 @@ def n_hyperparameters(model: str) -> int:
     except Exception:
         return 0
     return stub.n
-
 
 def trials_for(model: str, per_hyperparameter: int = 10, minimum: int = 20) -> int:
     """Optuna trials for `model` under the equalised protocol.
@@ -194,7 +176,6 @@ def trials_for(model: str, per_hyperparameter: int = 10, minimum: int = 20) -> i
     n = n_hyperparameters(model)
     return 0 if n == 0 else max(minimum, per_hyperparameter * n)
 
-
 def _cv_spearman(model, params, X, y, cv, seed):
     """Mean fold Spearman of a candidate config (ranking-relevant for MLDE)."""
     kf = KFold(n_splits=cv, shuffle=True, random_state=seed)
@@ -205,7 +186,6 @@ def _cv_spearman(model, params, X, y, cv, seed):
         rho = spearman(y[va], np.asarray(est.predict(X[va]), float))
         scores.append(rho if np.isfinite(rho) else -1.0)
     return float(np.mean(scores)) if scores else -1.0
-
 
 def tune(model, X, y, seed=0, n_trials=20, cv=3):
     """Return best params for `model` via Optuna CV search, or {} to keep defaults.

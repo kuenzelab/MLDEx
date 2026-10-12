@@ -22,14 +22,12 @@ import shutil
 
 from ..simulation.data import DATA_DIR  # noqa: F401  (ensures package import path is set)
 
-
 def _has_module(name):
     try:
         importlib.import_module(name)
         return True
     except Exception:
         return False
-
 
 def _has_esm_sdk():
     """EvolutionaryScale esm SDK (ESM-C/ESM-3) — distinct from fair-esm."""
@@ -39,14 +37,12 @@ def _has_esm_sdk():
     except Exception:
         return False
 
-
 def _has_fair_esm():
     try:
         esm = importlib.import_module("esm")
         return hasattr(esm, "pretrained") and hasattr(esm.pretrained, "esm2_t33_650M_UR50D")
     except Exception:
         return False
-
 
 def environment():
     from ..simulation.structures import PDB_DIR, MSA_DIR
@@ -68,7 +64,6 @@ def environment():
         "regressors": {r: _has_module(r) for r in ("xgboost", "lightgbm", "catboost")},
     }
 
-
 def _base(name):
     """Strip meta prefixes (site:/delta:/aug:/concat:) to the underlying base."""
     for p in ("site:", "delta:"):
@@ -79,7 +74,6 @@ def _base(name):
         parts = body.replace("onehot", "one_hot").replace("+", " ").split()
         return parts[-1]
     return name
-
 
 _REQ = {
     **{d: "cheap" for d in ("one_hot", "georgiev", "blosum45", "blosum50", "blosum62",
@@ -98,7 +92,6 @@ _REQ = {
     "esmfold": "na",
 }
 
-
 def _faspr():
     """Path to the FASPR binary, or None. Accepts MLDEX_ and legacy MLDEX_ spellings."""
     import shutil as _sh
@@ -111,7 +104,6 @@ def _faspr():
             if os.path.isfile(cand) and os.access(cand, os.X_OK):
                 return cand
     return _sh.which("FASPR")
-
 
 def _cached(emb, datasets) -> bool:
     """True when every library already has this representation on disk.
@@ -126,7 +118,6 @@ def _cached(emb, datasets) -> bool:
     return bool(datasets) and all(
         os.path.exists(os.path.join(CACHE_DIR, f"{d}__{emb.replace(':', '_')}.X.npy"))
         for d in datasets)
-
 
 def _runnable(emb, env, datasets):
     if _cached(emb, datasets):
@@ -156,10 +147,6 @@ def _runnable(emb, env, datasets):
                    "needs tools/ProSST + transformers + PDBs"),
         "venus": (env["prosst_repo"] and env["transformers"] and pdbs() and msas(),
                   "needs tools/ProSST + PDBs + MSAs"),
-        # SLAE builds mutant side chains with FASPR on the WT backbone, so it needs the
-        # binary and a PDB per library -- and nothing else. It was reported as "unknown
-        # requirement" purely because it had no entry here, which reads as an environment
-        # failure when it is a gap in this checker.
         "slae": (env["faspr"] and pdbs(), "needs FASPR binary (MLDEX_FASPR) + PDBs"),
         "msa": (msas(), "needs MSAs"),
         "not_impl": (False, "encoder not implemented yet (registered stub)"),
@@ -167,7 +154,6 @@ def _runnable(emb, env, datasets):
         "unknown": (False, "unknown requirement"),
     }
     return checks[key]
-
 
 def report(grid, datasets=None):
     """report.
@@ -209,7 +195,6 @@ def report(grid, datasets=None):
     return {"runnable_embeddings": run_emb, "runnable_models": run_mod,
             "live_scenarios": live, "total_scenarios": total}
 
-
 def main(argv=None) -> int:
     """Run the report standalone: `python -m mldex.run.preflight [--grid ...]`.
 
@@ -236,7 +221,6 @@ def main(argv=None) -> int:
         return 1
     print("\nPREFLIGHT OK: every representation and regressor in the grid is runnable.")
     return 0
-
 
 if __name__ == "__main__":
     import sys

@@ -26,16 +26,11 @@ from .embeddings import EMBEDDINGS, make_concat
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 DATA_DIR = os.environ.get("MLDEX_DATA_DIR", os.path.join(REPO_ROOT, "data", "libraries"))
-# Cache OUTSIDE the package. It holds one dense matrix per (library, representation) --
-# hundreds of GB for this grid -- and the default put it inside src/, where it would be
-# picked up by an editable install, an rsync of the source tree, and any packaging step.
 CACHE_DIR = (os.environ.get("MLDEX_CACHE_DIR")
              or os.environ.get("MLDEX_CACHE_DIR")
              or os.path.join(REPO_ROOT, "cache"))
 
-
 SCORE_COLS = ("Norm_Score_1", "DMS_score", "DMS_Score")
-
 
 def _normalised_score(df: pd.DataFrame) -> pd.Series:
     """Fitness on [0, 1], from whichever score column the table carries.
@@ -59,7 +54,6 @@ def _normalised_score(df: pd.DataFrame) -> pd.Series:
             return (s - lo) / (hi - lo) if hi > lo else s * 0.0
     raise KeyError(f"no score column; expected one of {SCORE_COLS}, got {list(df.columns)}")
 
-
 def load_dataset(name):
     """Load a ProteinGym substitution library; keep rectangular (single length)."""
     df = pd.read_csv(os.path.join(DATA_DIR, f"{name}.csv"))
@@ -78,14 +72,12 @@ def load_dataset(name):
     df["ddg"] = pd.to_numeric(df["ddg"], errors="coerce").fillna(0.0)
     return df
 
-
 def _encoder(embedding):
     if embedding in EMBEDDINGS:
         return EMBEDDINGS[embedding]
     if embedding.startswith("concat:"):
         return make_concat(*embedding[len("concat:"):].split("+"))
     raise KeyError(f"unknown embedding '{embedding}'")
-
 
 def encode_cached(name, embedding, force=False, verbose=True):
     """Return (ids, X, y, ddg) for the whole library, using/creating a disk cache.

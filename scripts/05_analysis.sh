@@ -16,11 +16,7 @@ FINAL="${MLDEX_FINAL:-$ROOT/results/derived/final}"
 COV="${MLDEX_COVARIATES:-$ROOT/tables/landscape_covariates.csv}"
 PATIENCE="${MLDEX_PATIENCE:-$ROOT/results/analysis_input/patience}"
 
-# Two of these tools also emit LaTeX macros for the manuscript as a side effect. That is not
-# an analysis result, so by default it lands in results/ and is ignored; point MLDEX_TEX at a
-# manuscript tree to send it there instead. See tools/manuscript/build_numbers.sh.
-TEX="${MLDEX_TEX:-$ROOT/results/derived/numbers_tex}"
-mkdir -p "$TEX" "$FINAL"
+mkdir -p "$FINAL"
 
 export PYTHONPATH="$ROOT/src:${PYTHONPATH:-}"
 cd "$ROOT"
@@ -41,11 +37,6 @@ python tools/mldex_extra_tables.py --runs "$RUNS" --out "$FINAL"
 echo "[analysis] 3/9 what guidance buys, and which selection rule transfers"
 python tools/mldex_positive_results.py --runs "$RUNS" --out "$FINAL"
 
-# ESM-C is a level of the design but is excluded from the separability claim: its read-out
-# layer was chosen on held-out data while every other language model enters with its
-# conventional read-out. The guide is therefore built over 27 x 8 = 216 combinations.
-# --include-esmc gives 224 and answers a different question; Figure 11's ESM-C row comes
-# from E4_recommendations_with_esmc.csv in stage 2, which is built for that purpose.
 echo "[analysis] 4/9 configuration guide, at both assay budgets"
 for A in 100 400; do
     python tools/mldex_config_guide.py --runs "$RUNS" --covariates "$COV" \
@@ -60,16 +51,11 @@ python tools/mldex_full_matrix_table.py --runs "$RUNS" --out "$FINAL"
 
 if [[ -d "$PATIENCE" ]]; then
     echo "[analysis] 7/9 patience-free arm"
-    python tools/mldex_patience.py --patience "$PATIENCE" --runs "$RUNS" \
-        --out "$FINAL" --tex "$TEX"
+    python tools/mldex_patience.py --patience "$PATIENCE" --runs "$RUNS" --out "$FINAL"
 else
     echo "[analysis] 7/9 patience-free arm SKIPPED -- $PATIENCE not present"
 fi
 
-# The zero-shot comparator scores variants from a cached language-model matrix, so unlike
-# everything else here it needs the feature cache and not only the run log. Where the cache
-# is absent the published zeroshot.csv is used if present, and the comparator is skipped
-# otherwise -- the three R2 tables and Figure 3 then do not build.
 if [[ -n "${MLDEX_RESCORE_ZEROSHOT:-}" ]]; then
     echo "[analysis] 8/9 zero-shot comparator (re-scoring from the feature cache)"
     python tools/mldex_zeroshot_baseline.py --out "$FINAL/zeroshot.csv"
@@ -79,8 +65,8 @@ else
     echo "[analysis] 8/9 zero-shot comparator SKIPPED -- no zeroshot.csv and no feature cache"
 fi
 
-echo "[analysis] 9/9 revision quantities, then the independent audit"
-python tools/mldex_revision_numbers.py --runs "$RUNS" --final "$FINAL" --out "$TEX"
+echo "[analysis] 9/9 comparators, then the independent audit"
+python tools/mldex_comparators.py --runs "$RUNS" --final "$FINAL" --out "$FINAL"
 python tools/mldex_audit.py --runs "$RUNS" --out "$FINAL"
 
 echo "[analysis] done -> $FINAL"

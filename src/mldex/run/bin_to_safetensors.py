@@ -41,11 +41,9 @@ hub = os.path.join(hf_home, "hub")
 
 wanted = sys.argv[1:] or list(REPOS)
 
-
 def snapshot_dir(repo_slug):
     snaps = sorted(glob.glob(os.path.join(hub, "models--" + repo_slug, "snapshots", "*")))
     return snaps[-1] if snaps else None
-
 
 for key in wanted:
     slug = REPOS.get(key) or REPOS.get(key.replace("_", "-")) or key

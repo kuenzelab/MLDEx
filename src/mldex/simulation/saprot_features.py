@@ -32,7 +32,6 @@ _HF = {"saprot_650m": "westlake-repl/SaProt_650M_AF2",
 _3DI_CACHE = {}
 _MODEL_CACHE = {}
 
-
 def foldseek_3di(pdb_path, chain=None):
     """Return the Foldseek 3Di string for a PDB (one chain)."""
     fs = shutil.which("foldseek")
@@ -59,12 +58,10 @@ def foldseek_3di(pdb_path, chain=None):
         raise RuntimeError(f"foldseek produced no 3Di for {pdb_path}")
     return best[0], best[1]
 
-
 def _combined_tokens(aa_seq, struc_3di):
     """SaProt input string: per residue, amino acid + lowercased 3Di letter."""
     n = min(len(aa_seq), len(struc_3di))
     return "".join(aa_seq[i] + struc_3di[i].lower() for i in range(n))
-
 
 def _load(hf_id):
     if hf_id not in _MODEL_CACHE:
@@ -76,7 +73,6 @@ def _load(hf_id):
         model = model.to(device).eval()
         _MODEL_CACHE[hf_id] = (tok, model, device)
     return _MODEL_CACHE[hf_id]
-
 
 def make_encoder(name):
     hf_id = _HF[name]

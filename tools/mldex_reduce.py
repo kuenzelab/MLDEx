@@ -47,7 +47,6 @@ BUDGETS = (100, 200, 400)
 N_CYCLES = 40
 R_TOP = 0.95
 
-
 def primary_thresholds(datasets):
     from mldex.simulation.data import load_dataset
     thr = {}
@@ -58,12 +57,11 @@ def primary_thresholds(datasets):
                    "n_sec_targets": int((y >= R_TOP * y[0]).sum()), "n_loaded": len(y)}
     return thr
 
-
 def reduce_file(path, thr):
     try:
         df = pd.read_csv(path, usecols=RUN_COLS + CYC_COLS, on_bad_lines="skip",
                          engine="pyarrow" if os.path.getsize(path) > 0 else "c")
-    except Exception as e:  # a torn trailing line from a live writer
+    except Exception as e:
         df = pd.read_csv(path, usecols=RUN_COLS + CYC_COLS, on_bad_lines="skip")
     if df.empty:
         return pd.DataFrame()
@@ -88,7 +86,6 @@ def reduce_file(path, thr):
     runs["prim_at_start"] = runs["start_best"] >= t
     runs.loc[runs["prim_at_start"], "prim_cycle"] = 0
     reached = runs["prim_cycle"].notna()
-    # stopped on the secondary target with the primary threshold still above it -> unknown
     censored = (~reached) & (runs["success"] == 1) & (t > R_TOP)
     runs["prim_final"] = reached.astype(float)
     runs.loc[censored, "prim_final"] = np.nan
@@ -101,7 +98,6 @@ def reduce_file(path, thr):
         reachable = runs["n_gain"] * N_CYCLES >= A
         sec = (best >= R_TOP).astype(float)
         prim = (best >= t).astype(float)
-        # a run that stopped on the secondary target before A never shows the primary one
         stopped_sec = (runs["success"] == 1) & (runs["n_cycles_used"] * runs["n_gain"] <= A)
         prim[stopped_sec & (best < t) & (t > R_TOP)] = np.nan
         sec[~reachable] = np.nan
@@ -109,7 +105,6 @@ def reduce_file(path, thr):
         runs[f"sec_at_{A}"] = sec
         runs[f"prim_at_{A}"] = prim
     return runs.reset_index()
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -126,8 +121,6 @@ def main():
     parts = Parallel(n_jobs=args.n_jobs, verbose=0)(delayed(reduce_file)(f, thr) for f in files)
     runs = pd.concat([p for p in parts if len(p)], ignore_index=True)
     n_raw = len(runs)
-    # A run can sit in a parent shard and in a salvage/sub-shard copy; keep the most
-    # complete record (most cycle rows), which is identical where both are whole.
     runs = runs.sort_values(["run_id", "n_rows"], ascending=[True, False])
     runs = runs.drop_duplicates("run_id", keep="first")
     runs["incomplete"] = runs["n_rows"] < runs["n_cycles_used"] - 1
@@ -138,7 +131,6 @@ def main():
     print(f"files={len(files)} run_records={n_raw} unique_runs={len(runs)} "
           f"incomplete={int(runs['incomplete'].sum())}")
     print(pd.DataFrame(thr).T)
-
 
 if __name__ == "__main__":
     main()

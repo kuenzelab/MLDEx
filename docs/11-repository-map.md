@@ -36,7 +36,6 @@ Thin, numbered, and each one fails loudly. Run them in order the first time.
 | `03_run_campaign.sh` | a campaign grid, locally or as one shard |
 | `04_reduce.sh` | cycle logs → one row per campaign |
 | `05_analysis.sh` | that parquet → every analysis result |
-| `06_build_archive.sh` | assemble and checksum the Zenodo deposit |
 
 There is no figure stage. Nothing in `scripts/` or in the analysis imports matplotlib, and
 no result depends on a plot.
@@ -77,25 +76,20 @@ no result depends on a plot.
 | `mldex_group_transfer.py` | the transfer gap under stricter grouping |
 | `mldex_patience.py` | the patience-free arm |
 | `mldex_zeroshot_baseline.py` | the label-free comparator |
-| `mldex_revision_numbers.py` | quantities added in revision |
+| `mldex_comparators.py` | comparators for the guidance premium, and bounds on selection |
 | `mldex_audit.py` | every headline number recomputed independently |
 | `mldex_inject_numbers.py` | derived CSVs → LaTeX macros |
 | `mldex_final_figures.py` | the main and supplementary figures |
 | `mldex_patience_figure.py`, `mldex_group_figure.py`, `mldex_full_matrix_figure.py` | the rest |
 | `export_figures.py` | both formats into one directory, under the paper's numbering |
-| `stamp_headers.py` | re-stamp the canonical header onto every script |
 
 ## Conventions
 
 - **The package is `mldex`, the project is MLDEx**, everywhere. Earlier working names were
   retired and nothing carries them.
-- **Every script opens with the same header**: what it does, the project, how to cite it, the
-  licence. Nothing else. `python tools/stamp_headers.py --check` reports any that drifted;
-  `--write` fixes them.
-- **Rationale lives in docstrings, not in inline comments.** An earlier pass lifted every
-  comment that recorded a statistical or methodological decision into the enclosing
-  docstring, and verified by AST comparison that nothing else changed. Keep it that way:
-  a comment that says *why* belongs in the docstring, where it is reachable by `help()`.
+- **Every script opens with the same header**: what it does, the project, how to cite it,
+  the licence. There are no other comments — rationale lives in docstrings, where `help()`
+  can reach it.
 - **Nothing large is tracked in git.** No CSV, parquet, npy, PDF or log.
 - **No plotting anywhere.** Neither the package, the scripts nor the analysis tools import
   matplotlib, and the test suite runs without it.
