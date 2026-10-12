@@ -72,6 +72,6 @@ design, and a single-library demo cannot speak to it either way.
 ## Next
 
 - [06 — Running campaigns](06-running-campaigns.md) to run a real grid.
-- [11 — Reproducing the paper](11-reproducing-the-paper.md) to go from the published run log
+- [09 — Reproducing the results](09-reproducing-the-results.md) to go from the published run log
   to every figure, without running a campaign at all. This is the cheap path, and for most
   readers it is the right one.

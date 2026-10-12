@@ -74,10 +74,10 @@ dependencies:
       - kaleido==0.2.1
 
 # External assets that are NOT pip/conda installable and must be present for the four
-# structure/MSA representations. Paths are set in src/mldex/hpc/run.sbatch:
+# structure/MSA representations. Paths are set in src/mldex/run/run.sbatch:
 #   ProSST repo      MLDEX_PROSST_DIR        (prosst, venus_rem)
 #   ProteinMPNN repo MLDEX_PROTEINMPNN_DIR   (proteinmpnn_probs)
 #   FASPR binary     MLDEX_FASPR             (slae, site:slae, delta:slae)
 #   AF2 structures   MLDEX_PDB_DIR           (all structure encoders)
 #   ProteinGym MSAs  MLDEX_MSA_DIR           (venus_rem)
-# `python -m mldex.hpc.preflight` reports any that are missing and exits non-zero.
+# `python -m mldex.run.preflight` reports any that are missing and exits non-zero.

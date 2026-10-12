@@ -29,13 +29,12 @@ jobs:
       # The full environment pins CUDA builds of several language models and takes tens of
       # minutes to solve. The smoke tests need none of that: they assert that a campaign is
       # a deterministic function of (config, seed) and that the config files agree with the
-      # code, so a minimal environment is the right thing to test against. matplotlib is
-      # here only because one test reads the factor lists out of the plotting style module;
-      # neither the package nor the analysis imports it.
+      # registries the runner dispatches on. No plotting stack, because nothing in the
+      # package or the analysis imports one.
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pandas scipy scikit-learn pyyaml joblib matplotlib seaborn pytest
+          pip install numpy pandas scipy scikit-learn pyyaml joblib pytest
           pip install -e .
 
       - name: Smoke tests

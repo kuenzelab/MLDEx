@@ -10,7 +10,7 @@
 
 """Generate the launch grid from the configuration files.
 
-The runner accepts a grid JSON and `mldex.hpc.campaign` carries a hard-coded default that is
+The runner accepts a grid JSON and `mldex.run.campaign` carries a hard-coded default that is
 still the old four-library block. Launching against that default would silently run the wrong
 study, and nothing downstream would say so -- the CSV would simply contain four libraries.
 So the grid is generated here from the same YAML the pre-registration refers to, and the

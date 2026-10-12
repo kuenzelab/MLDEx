@@ -36,6 +36,6 @@ cat <<MSG
 [archive] Next:
   1. check MANIFEST.csv and the total size
   2. create the Zenodo deposit, upload, and reserve the DOI
-  3. put the reserved DOI into CITATION.cff, docs/15-zenodo-archive.md and the manuscript,
+  3. put the reserved DOI into CITATION.cff, docs/13-zenodo-archive.md and the manuscript,
      then rebuild the deposit so the code it carries quotes its own DOI
 MSG

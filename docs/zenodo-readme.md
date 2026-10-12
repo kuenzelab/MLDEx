@@ -71,8 +71,8 @@ PY
 ## Reproducing the results
 
 Every table and every figure is a deterministic function of the run log. This has been
-verified: re-running the pipeline returns 90 of the 91 derived files byte for byte, and the
-21 figures pixel for pixel when rendered by the matplotlib pinned in `code/environment.yml`.
+verified: re-running the pipeline returns 90 of the 91 derived files byte for byte; the 91st
+differs in the sixteenth significant digit of one bootstrap bound.
 
 ```bash
 cd code
@@ -85,11 +85,10 @@ bash scripts/04_reduce.sh
 bash scripts/05_analysis.sh
 ```
 
-That is running and analysis only — no plotting, and nothing in it imports matplotlib. The
-figures in `figures/` are a manuscript artefact; rebuild them with
-`bash tools/figures/build_figures.sh` if you want them.
+That is running and analysis only — no plotting, and nothing in it imports matplotlib. Any
+figures in this deposit are a manuscript artefact and are not built by the code here.
 
-`code/docs/` is the full documentation; `code/docs/11-reproducing-the-paper.md` covers the
+`code/docs/` is the full documentation; `code/docs/09-reproducing-the-results.md` covers the
 two routes, and what will not reproduce exactly and why.
 
 ## Licences

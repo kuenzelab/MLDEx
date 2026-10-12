@@ -16,13 +16,10 @@ Run them in order the first time.
 | `05_analysis.sh` | → every analysis result in `results/derived/final` | |
 | `06_build_archive.sh` | assemble the Zenodo deposit | |
 
-**Figures are not in this chain.** No analysis result depends on plotting, and nothing here
-imports matplotlib. The manuscript figures are built separately, and only if you want them:
-
-```bash
-bash tools/figures/build_figures.sh        # 21 figures, PDF and 600 dpi PNG
-bash tools/manuscript/build_numbers.sh     # the LaTeX macros the manuscript cites
-```
+**There is no figure stage and no cluster stage.** Nothing here imports matplotlib, and no
+result depends on a plot. `03_run_campaign.sh` shards and resumes on its own, so it is the
+same command on one machine and under a scheduler — see
+[docs/06-running-campaigns.md](../docs/06-running-campaigns.md).
 
 `make <target>` runs the same thing: `make demo`, `make analysis`, `make reproduce`.
 
@@ -34,7 +31,6 @@ bash tools/manuscript/build_numbers.sh     # the LaTeX macros the manuscript cit
 | `MLDEX_JOBS` | parallelism |
 | `MLDEX_CYCLES` | cycle cap |
 | `MLDEX_RUNS`, `MLDEX_FINAL`, `MLDEX_PATIENCE` | input and output paths for the analysis |
-| `MLDEX_TEX` | send the manuscript macros to a manuscript tree instead of `results/` |
 | `MLDEX_YES=1` | skip the confirmation prompts, for batch jobs |
 | `MLDEX_RESCORE_ZEROSHOT=1` | recompute the zero-shot comparator instead of using the archived one |
 

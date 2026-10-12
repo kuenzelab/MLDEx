@@ -21,13 +21,11 @@ data/**
 
 cache/
 results/
-figures/*
-!figures/.gitkeep
 tables/*
 !tables/.gitkeep
 
-# The manuscript is a separate artefact; its sources and its 150 MB of figure history do not
-# belong in the code repository. The built PDFs are deposited on Zenodo.
+# Neither of these belongs in a software repository, and neither is tracked. The manuscript
+# is a separate artefact; backups/ is a local working directory.
 manuscript/
 backups/
 

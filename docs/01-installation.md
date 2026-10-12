@@ -69,7 +69,7 @@ dependency. They are optional: a campaign skips a representation whose backing i
 rather than failing, and `--preflight` reports exactly which ones this environment can run.
 
 ```bash
-python -m mldex.hpc.campaign --grid config/campaign_mldex16_nongp.json --preflight
+python -m mldex.run.campaign --grid config/campaign_mldex16_nongp.json --preflight
 ```
 
 Run that before any long job. A campaign started without it quietly returns a smaller design

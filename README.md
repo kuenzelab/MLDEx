@@ -49,19 +49,20 @@ scale you can watch. Nothing in it is a result; see [docs/02-quickstart.md](docs
 
 ## Reproduce the paper
 
-Every table and figure is a deterministic function of the archived run log — no cluster, no
-GPU. Fetch the log from Zenodo, unpack it into `results/analysis_input/`, then:
+Every result is a deterministic function of the archived run log — no cluster, no GPU. Fetch
+the log from Zenodo, unpack it into `results/analysis_input/`, then:
 
 ```bash
 make reproduce
 ```
 
 Verified: 90 of the 91 analysis results come back byte for byte; the 91st differs in the
-sixteenth significant digit of one confidence bound. See [docs/11-reproducing-the-paper.md](docs/11-reproducing-the-paper.md).
+sixteenth significant digit of one confidence bound. See [docs/09-reproducing-the-results.md](docs/09-reproducing-the-results.md).
 
 To run a campaign of your own instead, start at
 [docs/06-running-campaigns.md](docs/06-running-campaigns.md) — and read the cost section
-first: the published campaign took about 650,000 CPU-hours.
+first: the published campaign took about 650,000 CPU-hours. The runner shards and resumes on
+its own, so it works the same on one machine as under a scheduler.
 
 ## Commands
 
@@ -78,9 +79,9 @@ first: the published campaign took about 650,000 CPU-hours.
 
 Every target is a one-line wrapper around the matching script in `scripts/`.
 
-The chain is **running and analysis only** — nothing in it imports matplotlib and no result
-depends on a plot. The manuscript figures are a separate, optional artefact:
-`bash tools/figures/build_figures.sh`.
+This repository is the **software and the analysis**: it runs campaigns and computes results.
+It carries no figure code, no manuscript tooling and no cluster submission scripts — none of
+them is needed for either, and nothing here imports matplotlib.
 
 ## What the benchmark found
 
@@ -95,13 +96,13 @@ depends on a plot. The manuscript figures are a separate, optional artefact:
 - Among the leading combinations, **cost separates them and success does not**: a 180-fold
   spread in compute across 1.3 pp of success.
 
-With the numbers and their sources: [docs/12-results.md](docs/12-results.md).
+With the numbers and their sources: [docs/10-results.md](docs/10-results.md).
 
 ## Documentation
 
-[docs/](docs/) is the reference — installation, data, design, configuration, running
-campaigns, HPC, analysis, statistics, figures, reproduction, repository map, troubleshooting,
-and the Zenodo deposit. [docs/README.md](docs/README.md) is the index.
+[docs/](docs/) is the reference — installation, data, benchmark design, configuration,
+running campaigns, analysis, statistics, reproduction, results, repository map,
+troubleshooting and the Zenodo deposit. [docs/README.md](docs/README.md) is the index.
 
 ## Data
 

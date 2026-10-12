@@ -23,21 +23,23 @@ mkdir -p "$(dirname "$OUT")"
 # Report what this environment can actually run before spending anything. Representations
 # whose dependencies are missing are SKIPPED, not failed, so a campaign started without the
 # check quietly returns a smaller design than the grid describes.
-python -m mldex.hpc.campaign --grid "$GRID" --preflight
+python -m mldex.run.campaign --grid "$GRID" --preflight
 
 # The published corpus is 516,096 designed scenarios and cost ~650,000 CPU-hours. Nobody
 # should start it by accident, so a grid that large asks first unless MLDEX_YES is set.
-N=$(python -m mldex.hpc.campaign --grid "$GRID" --estimate | tail -5 | head -1 || true)
+N=$(python -m mldex.run.campaign --grid "$GRID" --estimate | tail -5 | head -1 || true)
 echo "[campaign] $N"
 if [[ "${MLDEX_YES:-0}" != "1" ]]; then
     read -r -p "[campaign] proceed? [y/N] " reply
     [[ "$reply" == [yY]* ]] || { echo "[campaign] aborted"; exit 1; }
 fi
 
-# --shard i/K splits the grid across array tasks, each writing its own CSV; --time-budget-s
-# makes a task stop cleanly and exit 75 so Slurm requeues it. Both are how the published
-# corpus was actually produced; see docs/06-hpc.md.
-exec python -m mldex.hpc.campaign \
+# --shard i/K splits the grid across workers, each writing its own CSV; --time-budget-s makes
+# a worker stop cleanly and exit 75, meaning "not finished, run me again". That is all a
+# batch scheduler needs, and it is how the published corpus was produced. No submission
+# scripts ship with this repository: the ones used were specific to two particular clusters.
+# See docs/06-running-campaigns.md.
+exec python -m mldex.run.campaign \
     --grid "$GRID" --out "$OUT" \
     --n-jobs "${MLDEX_JOBS:--1}" \
     --n-cycles "${MLDEX_CYCLES:-40}" \

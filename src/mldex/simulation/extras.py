@@ -122,7 +122,7 @@ _SWEPT_LAYERS: dict | None = None
 
 
 def _swept_layers() -> dict:
-    """Per-library layers chosen by hpc/esmc_layer_sweep.py, or {} if it has not run.
+    """Per-library layers chosen by run/esmc_layer_sweep.py, or {} if it has not run.
 
     Read lazily and cached: the file is written once, before any encode, and the
     encoders call _esmc_layer() per batch.

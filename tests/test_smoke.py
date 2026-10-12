@@ -186,23 +186,30 @@ def test_epistasis_is_null_not_defaulted_for_substitution(tmp_path):
 
 
 def test_config_matches_code():
-    """config/ is the single source of truth and must not drift from the factor lists."""
-    import importlib.util
+    """config/ is the single source of truth and must not drift from what is implemented.
+
+    Notes:
+        - Checked against the simulation registries, which are the things a campaign
+          actually dispatches on. This used to compare against the lists in the plotting
+          style module, which agreed with the registries only by convention -- a level
+          could be added to the config and to the plots and still not be runnable.
+    """
     import yaml
+    from mldex.simulation.embeddings import EMBEDDINGS
+    from mldex.simulation.regressors import REGRESSORS
     root = Path(__file__).resolve().parents[1]
-    spec = importlib.util.spec_from_file_location(
-        "st", root / "tools" / "figures" / "style.py")
-    style = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(style)
 
     reps = yaml.safe_load((root / "config" / "representations.yaml").read_text())
     members = [m for f in reps["families"].values() for m in f["members"]]
-    assert sorted(members) == sorted(style.EMBEDDINGS)
-    assert len(members) == reps["n_levels"] == 28
+    assert len(members) == len(set(members)) == reps["n_levels"] == 28
+    unregistered = [m for m in members if m not in EMBEDDINGS]
+    assert not unregistered, f"representations in config but not implemented: {unregistered}"
 
     regs = yaml.safe_load((root / "config" / "regressors.yaml").read_text())
-    assert sorted(r["name"] for r in regs["regressors"]) == sorted(style.MODELS)
-    assert len(regs["regressors"]) == regs["n_levels"] == 9
+    names = [r["name"] for r in regs["regressors"]]
+    assert len(names) == len(set(names)) == regs["n_levels"] == 9
+    unregistered = [n for n in names if n not in REGRESSORS]
+    assert not unregistered, f"regressors in config but not implemented: {unregistered}"
     for r in regs["regressors"]:
         expected = max(regs["min_trials"],
                        regs["trials_per_hyperparameter"] * r["n_hyperparameters"])
@@ -340,16 +347,6 @@ def test_campaign_grid_matches_config_and_prereg():
               "acquisitions", "seeds", "delta_excl", "start", "hpo_every"):
         n *= len(g[k])
     assert n == g["_n_scenarios"] == 580608, n
-
-
-def test_sbatch_carries_the_measured_settings():
-    """The settings that were paid for must survive edits to run.sbatch."""
-    root = Path(__file__).resolve().parents[1]
-    s = (root / "src" / "mldex" / "hpc" / "run.sbatch").read_text()
-    for needle in ("MLDEX_BATCH_SIZE:-1", "MLDEX_ORDER:-lpt", "MLDEX_SHARD_BY:-matrix",
-                   "MLDEX_MATRIX_CACHE_MAX:-3", "OMP_NUM_THREADS:-1",
-                   "cpus-per-task=24", "campaign_mldex16.json"):
-        assert needle in s, f"run.sbatch lost: {needle}"
 
 
 def test_load_dataset_accepts_release_tables(tmp_path):

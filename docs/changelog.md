@@ -79,13 +79,52 @@ the plotting code:
 Verified after the move: the analysis reproduces every deposited result, and the 21 figures
 come out pixel-identical from their new location.
 
+### 0.6 The repository is the software and the analysis (2026-10-12, later still)
+
+What a reader can do with this repository is run a campaign and compute a result. Everything
+that served one paper or one compute site is gone from it:
+
+- `tools/figures/` and `tools/manuscript/` -- the plotting code, the style module, the
+  document surgery and the LaTeX macro generator.
+- `tools/campaign_ops/` -- shard manifests, the completed-run index, per-shard status.
+- Every `.sbatch`, `submit_*.sh`, `resume_*.sh`, `recover_*.sh` and the thermal guard, plus
+  the node diagnostics and the two site-specific grid files.
+- `archive/` and `docs/history/`, which were mostly the above at an earlier date.
+- `docs/07-hpc.md` and `docs/10-figures-and-tables.md`; the rest renumbered.
+
+They are not deleted, only unpublished: they live beside the repository and are still what
+builds the manuscript.
+
+`src/mldex/hpc/` is now `src/mldex/run/`, because nothing cluster-specific is left in it --
+the campaign runner, the preflight check and the feature encoders. The entry point is
+`python -m mldex.run.campaign`.
+
+What replaces the submission scripts is a paragraph: the runner takes `--shard i/K`, stops
+on `--time-budget-s` and exits 75, and resumes from its own output CSV. Any scheduler that
+re-submits on 75 drives the whole campaign. The scripts that were here encoded two
+particular clusters' partitions and accounts and would have misled anyone else.
+
+Two consequences worth stating:
+
+- **Nothing in the repository imports matplotlib** -- not the package, not the analysis, not
+  the tests. The analysis runs in an environment with statsmodels and no plotting stack.
+- **`test_config_matches_code` got better by accident.** It compared the config against the
+  lists in the plotting style module, which agreed with the runner only by convention -- a
+  level could be added to the config and to the plots and still not be runnable. It now
+  checks against `EMBEDDINGS` and `REGRESSORS`, the registries a campaign actually dispatches
+  on. The cluster-only test that asserted the contents of `run.sbatch` was dropped with the
+  file. 19 tests, all passing, no plotting stack.
+
+The deposit builder no longer copies figures or the manuscript: it deposits code, libraries,
+the run log and the derived tables.
+
 ### 0.4 One trap documented rather than fixed
 
 `scripts/05_analysis.sh` initially passed `--include-esmc` to the configuration guide. That
 changes the population from 27 × 8 = 216 combinations to 224, because ESM-C is a level of the
 design but is excluded from the separability claim — its read-out layer was chosen on
 held-out data. Caught by diffing the regenerated `config_A*/` against the deposited ones. The
-flag is now documented in `docs/08-analysis.md` as something that silently changes the
+flag is now documented in `docs/07-analysis.md` as something that silently changes the
 paper's numbers.
 
 ---

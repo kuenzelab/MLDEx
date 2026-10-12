@@ -54,10 +54,9 @@ needs no bookkeeping beyond the output CSV: a run already in the file is not re-
 ### The two fields that are not factors
 
 - **`delta_excl`** is the ΔΔG stability prefilter threshold. `999.0` disables it, and that is
-  what the published campaign used. The prefilter is kept because it is how the predecessor
-  work selected the initial set, and because it has a failure mode worth showing: on a
-  combinatorial library it removes most of the top of the landscape. See
-  `archive/analysis_stage1/35_gb1_prefilter_probe.py`.
+  what the published campaign used. The prefilter is kept because it is how the initial set
+  was selected at an earlier stage of this project, and because it has a failure mode worth
+  knowing about: on a combinatorial library it removes most of the top of the landscape.
 - **`start`** is the initial-set rule. `uniform` is the published design. `ddg_unstable`
   reproduces the predecessor's stability-stratified draw and exists **only** for that purpose;
   it is not a level of this design.
@@ -93,10 +92,8 @@ before you commit to it. Read [06 — Running campaigns](06-running-campaigns.md
 | `MLDEX_DATA_ROOT` | the directory above it, used only by `scripts/01_get_data.sh` |
 | `MLDEX_PDB_DIR` | structures (default `data/structures`) |
 | `MLDEX_CACHE_DIR` | feature cache (default `cache/`) |
-| `MLDEX_FIG_DIR` | figure output root (figures only; otherwise next to the manuscript, or `figures/`) |
-| `MLDEX_TEX` | where the optional manuscript macros are written |
 | `MLDEX_SHARD` | `i/K` — run shard *i* of *K* |
 | `MLDEX_SUBSHARD` | `j/M` — split one shard further, for stragglers |
-| `MLDEX_TIME_BUDGET_S` | stop cleanly and exit 75 so Slurm requeues the job |
+| `MLDEX_TIME_BUDGET_S` | stop cleanly and exit 75 when the budget is spent, so a scheduler can requeue |
 | `MLDEX_MATRIX_CACHE_MAX` | per-worker feature-matrix LRU bound; lower it if workers are OOM-killed |
 | `MLDEX_RUN_TIMEOUT_S` | abandon a single campaign that exceeds this |

@@ -10,9 +10,10 @@
 
 """Assemble the Zenodo deposit: one directory, checksummed, ready to zip.
 
-Everything a reader needs to check a claim or rebuild a figure, and nothing they do not: the
-code at this commit, the 16 libraries, the campaign log at both the cycle level and the
-campaign level, every derived table, every figure in both formats, and the manuscript.
+Everything a reader needs to re-derive a result and nothing they do not: the code at this
+commit, the 16 libraries, the campaign log at both the cycle level and the campaign level,
+and every derived table. Figures and the manuscript are not built from this repository and
+are not deposited by it; add them to the Zenodo record separately if you want them there.
 
 The cycle-level logs are 2.5 GB of CSV and compress by roughly five to one, so they are
 deposited as three tarballs rather than 821 loose files -- a Zenodo record with 821 files is
@@ -217,16 +218,6 @@ def main():
               "derived result table", rows)
     copy_tree(ROOT / "tables", out / "derived" / "landscape",
               "landscape covariates and library selection", rows, "*.csv")
-
-    print("figures")
-    copy_tree(ROOT / "manuscript/figures_for_submission", out / "figures",
-              "figure, as published", rows)
-
-    print("manuscript")
-    for src, note in ((ROOT / "manuscript/preprint/preprint.pdf", "preprint"),
-                      (ROOT / "manuscript/preprint/supporting_information.pdf",
-                       "supporting information")):
-        copy_file(src, out / "manuscript" / src.name, note, rows)
 
     print("metadata")
     for name in ("CITATION.cff",):

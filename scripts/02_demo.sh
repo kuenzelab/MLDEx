@@ -22,10 +22,10 @@ if [[ ! -f "$MLDEX_DATA_DIR/YAP1.csv" ]]; then
 fi
 
 mkdir -p "$(dirname "$OUT")"
-python -m mldex.hpc.campaign --grid "$ROOT/config/campaign_demo.json" \
+python -m mldex.run.campaign --grid "$ROOT/config/campaign_demo.json" \
     --out "$OUT" --n-jobs "${MLDEX_JOBS:-4}" --n-cycles "${MLDEX_CYCLES:-6}"
 
-python -m mldex.hpc.campaign --out "$OUT" --summarize
+python -m mldex.run.campaign --out "$OUT" --summarize
 
 cat <<MSG
 
@@ -33,5 +33,5 @@ cat <<MSG
 
 The demo is a shape check, not a result: one library, two cheap representations, two
 regressors, one seed. Expect greedy acquisition to find the target and random not to.
-The published corpus is 557,143 campaigns; see docs/09-reproducing-the-paper.md.
+The published corpus is 557,143 campaigns; see docs/09-reproducing-the-results.md.
 MSG

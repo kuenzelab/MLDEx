@@ -43,5 +43,5 @@ dependencies:
 
 # Weights must be prefetched on a LOGIN node: compute nodes have no outbound network and
 # every from_pretrained otherwise hangs on a huggingface.co timeout.
-#   bash src/mldex/hpc/prefetch_weights.sh
+#   bash src/mldex/run/prefetch_weights.sh
 #   export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
