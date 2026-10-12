@@ -14,6 +14,10 @@ of them.
 That is the difference from ProteinGym and FLIP, which score a model on held-out variants. A
 configuration can rank beautifully and still find nothing.
 
+![The MLDEx benchmark: 16 experimental protein landscapes and a crossed configuration space
+feed simulated MLDE campaigns; the two panels below show what guidance buys and how much the
+effect of a configuration choice depends on the landscape.](docs/mldex-workflow.png)
+
 ---
 
 ## Install

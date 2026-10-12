@@ -1,5 +1,8 @@
 # 04 — Benchmark design
 
+![The benchmark in one picture: the 16 landscapes, the four crossed decisions, and the
+five-step campaign loop that each configuration is run through.](mldex-workflow.png)
+
 ## The unit of analysis is a campaign, not a prediction
 
 ProteinGym and FLIP score a model on held-out variants. MLDEx asks a different question:
