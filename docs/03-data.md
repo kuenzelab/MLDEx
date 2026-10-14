@@ -61,28 +61,6 @@ what a campaign is searching for, and it is as low as 3.
 
 1,613,795 variants in total, spanning 2,638 to 536,962 — a 200-fold range, deliberately.
 
-## Why these 16
-
-Not because they are the 16 best-known assays. They were chosen to **break the collinearity**
-that made an earlier four-library set unusable for the question "does a landscape property
-predict which decision matters?".
-
-In the four-library set every candidate covariate moved together: epistasis with library size
-at Spearman +0.80, epistasis with navigability at +1.00. Any model on those covariates is
-unidentifiable, and simply adding twelve more libraries would not have fixed it — more
-libraries drawn the same way reproduce the same correlation. The set had to be chosen
-*against* the collinearity, which meant deliberately including libraries that are **small and
-combinatorial** (ParD/ParE, GCN4, the two stability domains), a cell the earlier set had
-empty.
-
-It worked: epistasis versus size is now **−0.10**, and the worst pairwise |ρ| over all
-covariate pairs is **0.567** (epistasis versus number of local optima).
-
-The selection procedure, the covariates it optimises over, and the gate it had to pass are in
-[library-selection-gate.md](library-selection-gate.md). Per-library verification against the
-ProteinGym catalogue — including the seven requested libraries that are **not** in release
-1.3, and were not silently substituted — is in
-[library-verification.md](library-verification.md).
 
 ## Features
 
@@ -99,8 +77,3 @@ Georgiev, Kidera, physicochemical — are regenerated in seconds and need nothin
 Language-model and structure-based features need a GPU and the relevant checkpoint; see
 [06 — Running campaigns](06-running-campaigns.md).
 
-## What is not in git
-
-Nothing large. No CSV, parquet, npy, PDF or log is tracked. The run log and the derived tables
-are on Zenodo (`10.5281/zenodo.23320790`); the libraries come from
-ProteinGym. `data/` holds a pointer file and nothing else.
