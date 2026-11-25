@@ -1,15 +1,15 @@
-# 01 — Installation
+# 01 Installation
 
 ## Requirements
 
-- Linux or macOS, Python 3.11 or newer (3.9 and 3.10 will not import the package).
-- conda or mamba. `mamba env create` is a drop-in replacement everywhere below.
-- ~8 GB RAM for the quickstart. A full campaign wants far more; see
-  [06 — Running campaigns](06-running-campaigns.md).
-- A GPU only for generating language-model and structure-based features. Everything that
-  reads a cached feature matrix is CPU-only, and so is the entire analysis.
+- Linux or macOS with Python 3.11 or newer. The package will not import on 3.9 or 3.10.
+- conda or mamba. Wherever this page says `conda env create`, `mamba env create` works too.
+- About 8 GB of RAM for the quickstart. A full campaign needs a lot more; see
+  [06 Running campaigns](06-running-campaigns.md).
+- A GPU, but only if you want to generate language-model or structure-based features.
+  Anything that reads a cached feature matrix runs on CPU, and so does the whole analysis.
 
-## The short version
+## Quick install
 
 ```bash
 git clone https://github.com/Zadak-H/mldex.git
@@ -18,10 +18,10 @@ bash scripts/00_install.sh      # creates the env, installs the package, runs th
 conda activate mldex
 ```
 
-`scripts/00_install.sh` is idempotent: it leaves an existing environment alone, so it is
-safe to re-run after a `git pull`.
+`scripts/00_install.sh` leaves an existing environment alone, so you can safely run it again
+after a `git pull`.
 
-## Doing it by hand
+## Installing by hand
 
 ```bash
 conda env create -f environment.yml
@@ -30,47 +30,47 @@ pip install -e .
 pytest -q
 ```
 
-`pip install -e .` installs in editable mode, which is what you want: the analysis scripts
-are run from the repository, not from a wheel.
+Use the editable install (`-e`). The analysis scripts are run from the repository, not from
+an installed wheel.
 
 ## Why there are two environments
 
-| environment | file | what it is for |
+| Environment | File | Used for |
 |---|---|---|
-| `mldex` | `environment.yml` | the campaign sweep, the analysis, and 27 of the 28 representations |
-| `mldex-esmc` | `environment-esmc.yml` | ESM-C feature generation, and nothing else |
+| `mldex` | `environment.yml` | running campaigns, the analysis, and 27 of the 28 representations |
+| `mldex-esmc` | `environment-esmc.yml` | generating ESM-C features, nothing else |
 
-ESM-C's dependencies are ABI-incompatible with the sweep environment — they cannot be
-resolved into one environment, and forcing it produces an environment in which neither works.
-The split is therefore a constraint, not a preference. ESM-C is used to **write a feature
-cache**; the campaign then reads that cache in the main environment and never imports ESM-C.
+We would have preferred a single environment, but ESM-C's dependencies are ABI-incompatible
+with the main one. They can't be solved together, and forcing it gives an environment where
+neither works. So ESM-C is only used to write a feature cache. The campaigns then read that
+cache from the main environment and never import ESM-C.
 
 ```bash
-conda env create -f environment-esmc.yml      # only if you need to regenerate ESM-C features
+conda env create -f environment-esmc.yml      # only needed to regenerate ESM-C features
 ```
 
-If you are reproducing the published analysis rather than regenerating features, you do not
-need this environment at all.
+If you are reproducing the published analysis and not regenerating features, you can skip
+this environment.
 
-## Verifying the install
+## Checking the install
 
 ```bash
 pytest -q
 ```
 
-The smoke tests run without a cluster and without any data. They assert, among other things,
-that a campaign is a deterministic function of `(config, seed)` — which is the property the
-whole benchmark rests on, and the one that the predecessor codebase did not have.
+The smoke tests need no cluster and no data. Among other things they check that a campaign
+is fully determined by `(config, seed)`. The whole benchmark relies on this, and the earlier
+version of the code did not guarantee it.
 
-## Optional: feature-generation extras
+## Optional: extra feature generators
 
-Several representations need a model checkpoint or an external tool that is not a Python
-dependency. They are optional: a campaign skips a representation whose backing is missing
-rather than failing, and `--preflight` reports exactly which ones this environment can run.
+Some representations need a model checkpoint or an external tool that pip can't install.
+These are optional. If one is missing, the campaign skips that representation instead of
+crashing. `--preflight` lists exactly which representations your environment can build:
 
 ```bash
 python -m mldex.run.campaign --grid config/campaign_mldex16_nongp.json --preflight
 ```
 
-Run that before any long job. A campaign started without it quietly returns a smaller design
-than the grid describes, and you will not find out until the analysis has holes in it.
+Please run this before any long job. Otherwise a campaign can finish with fewer
+representations than the grid contains, and you only notice when the analysis has gaps.

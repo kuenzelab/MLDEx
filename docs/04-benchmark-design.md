@@ -1,39 +1,39 @@
-# 04 — Benchmark design
+# 04 Benchmark design
 
-![The benchmark in one picture: the 16 landscapes, the four crossed decisions, and the
-five-step campaign loop that each configuration is run through.](mldex-workflow.png)
+![Overview of the benchmark: the 16 landscapes, the four configuration choices that are
+crossed, and the five-step campaign loop that every configuration goes through.](mldex-workflow.png)
 
-## The unit of analysis is a campaign, not a prediction
+## We evaluate campaigns, not predictions
 
-ProteinGym and FLIP score a model on held-out variants. MLDEx asks a different question:
-starting from a small labelled set and a fixed experimental budget, **does a configuration
-find a top variant?** The unit is a *campaign* — one simulated directed-evolution experiment
-on one library with one configuration — and the outcome is whether it reached a target, not
-how well it ranked a test set. A configuration can rank beautifully and still fail to find
-anything, and the two are measured differently here on purpose.
+ProteinGym and FLIP score models on held-out variants. MLDEx asks a different question:
+starting from a small labelled set and a fixed experimental budget, does a given
+configuration find a top variant? The unit of analysis is the campaign, i.e. one simulated
+directed-evolution experiment on one library with one configuration. Its outcome is whether
+it reached a target, not how well it ranked a test set. A configuration can rank a test set
+well and still never find a target, which is why we measure these separately.
 
-## The factorial
+## The factorial design
 
-Four decisions are crossed in one balanced block, so that the return on an experimental
-decision is measured against the return on a modelling one inside a single study:
+Four choices are crossed in one balanced design. That way the effect of an experimental
+choice can be compared directly with the effect of a modelling choice within the same study.
 
-| factor | levels | what it is |
+| Factor | Levels | Description |
 |---|---|---|
-| representation | 28 | how a variant becomes a feature vector |
-| regressor | 9 | what is fitted to those features |
+| representation | 28 | how a variant is turned into a feature vector |
+| regressor | 9 | the model fitted to those features |
 | acquisition | 3 | `greedy`, `ei` (expected improvement), `random` |
 | initial set `n_start` | 4 | 100, 200, 500, 1000 |
 | batch size `n_gain` | 4 | 10, 20, 50, 100 |
-| library | 16 | see [03 — Data](03-data.md) |
+| library | 16 | see [03 Data](03-data.md) |
 | seed | 3 | 42, 43, 44 |
 
-The two **modelling** decisions are representation and regressor; the two **experimental**
-decisions are batch size and initial-set size; acquisition sits between them. Separating them
-this way is what lets the paper say which kind of decision is worth more.
+Representation and regressor are the modelling choices; batch size and initial-set size are
+the experimental ones. Acquisition falls somewhere in between. Splitting them like this is
+what allows the paper to compare the two kinds of choices.
 
 ### The 28 representations
 
-| family | levels |
+| Family | Levels |
 |---|---|
 | one-hot | `one_hot` |
 | substitution matrix | `blosum45` `blosum50` `blosum62` `blosum80` `blosum90` |
@@ -43,13 +43,13 @@ this way is what lets the paper say which kind of decision is worth more.
 | site-restricted | `site:georgiev` `site:prot_t5` `site:esm2_t33_650M` `site:slae` |
 | wild-type delta | `delta:georgiev` `delta:prot_t5` `delta:esm2_t33_650M` `delta:slae` |
 
-`site:` keeps per-residue features only at mutated positions; `delta:` takes the difference
-from wild type there. Both are cheap transforms of a base representation, and both are in the
-design precisely because they are cheap.
+`site:` keeps the per-residue features only at the mutated positions, and `delta:` uses the
+difference from wild type at those positions. Both are cheap transformations of a base
+representation, and we included them because they are cheap.
 
-`esmc_600m` is a level of the design but is **excluded from the separability claim**: its
-read-out layer was selected on held-out data per library, while every other language model
-enters with its conventional read-out. Comparing a tuned level against untuned ones would
+`esmc_600m` is part of the design but is left out of the separability analysis. Its
+read-out layer was chosen per library on held-out data, whereas all the other language
+models use their standard read-out. Comparing one tuned level against untuned ones would
 answer a different question.
 
 ### The 9 regressors
@@ -57,66 +57,70 @@ answer a different question.
 `linear`, `ridge`, `elastic_net`, `svr`, `gaussian_process`, `rf`, `lightgbm`, `xgboost`,
 `mlp`.
 
-Hyperparameter search is **equalised**: each regressor gets `max(20, 10 × n_hyperparameters)`
-Optuna trials, so a 6-hyperparameter model is not handicapped against a 0-hyperparameter one.
-This matters more than it sounds — a fixed trial budget searches the large spaces less
-thoroughly, which inflates the apparent spread between regressors, in exactly the direction
-that manufactures a representation-versus-regressor contrast rather than obscuring it.
+The hyperparameter search budget is scaled to the model: each regressor gets
+`max(20, 10 × n_hyperparameters)` Optuna trials, so a model with six hyperparameters isn't
+disadvantaged against one with none. This matters more than one might think. With a fixed
+number of trials the models with large search spaces are tuned less well, which exaggerates
+the differences between regressors and would bias the comparison between representations
+and regressors.
 
-`gaussian_process` was dropped mid-campaign on cost and has uneven coverage. It is excluded
-from every analysed population; 41,075 of its campaigns sit in the log and are not used.
+`gaussian_process` was dropped partway through because it was too expensive, so its
+coverage is uneven. It is excluded from all analyses; its 41,075 campaigns are in the log
+but not used.
 
-## The campaign protocol
+## Campaign protocol
 
-1. Draw `n_start` variants uniformly from the library as the initial labelled set.
-2. Fit the regressor on the representation of those variants, with Optuna hyperparameter
-   search every 5 cycles.
-3. Score the unlabelled pool; the acquisition function picks `n_gain` of them.
-4. Reveal their true scores, append to the labelled set.
-5. Stop on **success**, on **plateau** (10 cycles with no improvement), or at **40 cycles**.
+1. Draw `n_start` variants uniformly at random from the library as the initial labelled set.
+2. Fit the regressor on the chosen representation of those variants. Optuna hyperparameter
+   search is repeated every 5 cycles.
+3. Predict the unlabelled variants and let the acquisition function choose `n_gain` of them.
+4. Look up their true scores and add them to the labelled set.
+5. Stop when a target is found (success), after 10 cycles without improvement (plateau),
+   or after 40 cycles.
 
 ### Endpoints
 
-| endpoint | definition |
+| Endpoint | Definition |
 |---|---|
-| primary | a variant in the library's **top 0.1 percentile** is reached |
-| secondary | a variant scoring **≥ 0.95 × library maximum** is reached |
+| primary | a variant in the library's top 0.1 percentile is found |
+| secondary | a variant scoring at least 0.95 × the library maximum is found |
 
-Both are recorded; the primary is used throughout because the secondary's threshold sits at a
-fixed fraction of the maximum, which makes it much easier on some libraries than others. The
-primary is also reported **at matched budgets** — reached within 100, 200 or 400 acquired
-assays — because an as-terminated comparison lets a campaign that spent 4,000 assays find a
-top-0.1% variant by luck and call it success.
+Both are recorded, but we use the primary endpoint throughout. The secondary threshold is a
+fixed fraction of the maximum, which makes it much easier to reach on some libraries than
+on others. The primary endpoint is also reported at fixed budgets, i.e. whether it was
+reached within 100, 200 or 400 acquired assays. Without that, a campaign that used 4,000
+assays and found a top-0.1% variant by chance would count as a success.
 
-### Two exclusions, both pre-treatment
+### Two exclusions, both made before treatment
 
-- **Gaussian process** campaigns, as above.
-- Campaigns whose **initial set already held a target** before any model was fitted. The
-  draw is uniform over the library, so at `n_start = 1000` a top-0.1% variant is already in
-  hand about 63% of the time. The same draw is shared by every arm of a scenario, so
-  excluding on it conditions on a pre-treatment variable rather than on an outcome.
+- **Gaussian process** campaigns, as explained above.
+- Campaigns whose **initial set already contained a target** before any model was trained.
+  Because the initial draw is uniform, at `n_start = 1000` a top-0.1% variant is already
+  included about 63% of the time. All arms of a scenario share the same draw, so excluding
+  on it conditions on something fixed before treatment, not on an outcome.
 
-That leaves the populations the paper uses:
+This gives the populations used in the paper:
 
-| population | campaigns |
+| Population | Campaigns |
 |---|---|
 | in the log | 557,143 |
-| non-Gaussian-process | 516,068 |
+| without Gaussian process | 516,068 |
 | ... and no target in the initial set | 365,563 |
 | ... and guided (greedy or EI) | 243,708 |
 
 ## Determinism
 
-A campaign is a function of `(config, seed)`. `global_seed` in `config/factors.yaml` fixes
-the seed pool, the pool draw is a **stable** sort, and a smoke test asserts both. The seed-pool sort is stable, which matters more than it sounds: the stability column it
-sorts on is a placeholder zero for most variants, so without a stable sort the head of the
-sort was decided by the numpy build rather than by the data.
+A campaign is fully determined by `(config, seed)`. `global_seed` in `config/factors.yaml`
+fixes the seed pool, the initial draw uses a stable sort, and a smoke test checks both. The
+stable sort is more important than it looks: the column it sorts on is a placeholder zero
+for most variants, so with an unstable sort the variants at the top depended on the numpy
+build rather than on the data.
 
-## What the design cannot answer
+## Limits of the design
 
-- It does not rank protein language models as models. It ranks them as **features for a
-  regressor in a low-`n` loop**, which is a different and narrower question.
-- It does not measure wet-lab performance. Every "assay" is a lookup into a DMS table, and a
-  real campaign's measurement noise, batch effects and synthesis constraints are absent.
-- The separability claim is bounded by the design's own resolution. Differences between
-  leading combinations below that bound are **not ruled out**; they are not resolved.
+- It doesn't rank protein language models as models. It ranks them as features for a
+  regressor trained on few labels, which is a narrower question.
+- It doesn't measure wet-lab performance. Each "assay" is a lookup in a DMS table, so
+  measurement noise, batch effects and synthesis constraints of a real campaign are missing.
+- The separability result is limited by the resolution of the design. Differences between
+  the top combinations smaller than that are not ruled out; we simply can't resolve them.

@@ -1,95 +1,93 @@
-# 11 — Repository map
+# 11 Repository map
 
 ```
 mldex/
-├── README.md            short tutorial; this directory is the reference
+├── README.md            short introduction; docs/ has the details
 ├── CITATION.cff         how to cite the software and the paper
 ├── LICENSE              MIT, for the code
 ├── LICENSE-DATA         CC BY 4.0, for the deposited data
-├── Makefile             the same targets as scripts/, for people who type make
-├── pyproject.toml       package metadata; the package is `mldex`
-├── environment.yml      the sweep + analysis environment
-├── environment-esmc.yml ESM-C feature generation only
+├── Makefile             the same steps as scripts/, as make targets
+├── pyproject.toml       package metadata; the package is called `mldex`
+├── environment.yml      environment for campaigns and analysis
+├── environment-esmc.yml environment for ESM-C feature generation only
 │
-├── scripts/             numbered drivers — the user-facing surface
-├── src/mldex/           the package: the simulation and the campaign runner
-├── tools/               the analysis programs the scripts call
-├── config/              every file that defines the design
-├── tests/               smoke tests; no data, no network, no plotting stack
-├── docs/                this directory
-└── data/                pointer only; nothing tracked
+├── scripts/             numbered scripts you run directly
+├── src/mldex/           the package: simulation and campaign runner
+├── tools/               the analysis programs called by the scripts
+├── config/              all files that define the design
+├── tests/               smoke tests; no data, no network, no plotting libraries
+├── docs/                this documentation
+└── data/                only a README; the data are not tracked
 ```
 
-This repository is the **software and the analysis**. It does not carry the figure code, the
-manuscript tooling or the cluster submission scripts: none of them is needed to run a
-campaign or to compute a result, and each of them is specific to one paper or one site.
+This repository contains the software and the analysis. Figure code, manuscript files and
+cluster submission scripts are not included. None of them is needed to run a campaign or
+compute a result, and each was specific to the paper or to one computing site.
 
 ## scripts/
 
-Thin, numbered, and each one fails loudly. Run them in order the first time.
+Short numbered scripts that stop with a clear error when something is wrong. Run them in
+order the first time.
 
-| | |
+| Script | What it does |
 |---|---|
-| `00_install.sh` | create the environment, install the package, run the tests |
-| `01_get_data.sh` | download and verify ProteinGym 1.3, prepare the 16 libraries |
-| `02_demo.sh` | eight campaigns on one library, end to end |
-| `03_run_campaign.sh` | a campaign grid, locally or as one shard |
-| `04_reduce.sh` | cycle logs → one row per campaign |
-| `05_analysis.sh` | that parquet → every analysis result |
+| `00_install.sh` | creates the environment, installs the package, runs the tests |
+| `01_get_data.sh` | downloads and checks ProteinGym 1.3, prepares the 16 libraries |
+| `02_demo.sh` | eight campaigns on one library, from start to finish |
+| `03_run_campaign.sh` | runs a campaign grid, either all of it or one shard |
+| `04_reduce.sh` | turns cycle logs into one row per campaign |
+| `05_analysis.sh` | computes all analysis results from that table |
 
-There is no figure stage. Nothing in `scripts/` or in the analysis imports matplotlib, and
+There is no plotting step. Nothing in `scripts/` or in the analysis imports matplotlib, and
 no result depends on a plot.
 
 ## src/mldex/
 
-| module | what it is |
+| Module | Contents |
 |---|---|
 | `simulation/` | the campaign engine |
-| `simulation/mlde.py` | the MLDE loop itself, over a cached feature matrix |
-| `simulation/runner.py` | the parallel, resume-safe grid runner |
-| `simulation/embeddings.py`, `extras.py`, `otf/` | the representation registry |
+| `simulation/mlde.py` | the MLDE loop, running over a cached feature matrix |
+| `simulation/runner.py` | parallel grid runner that can resume |
+| `simulation/embeddings.py`, `extras.py`, `otf/` | the representations |
 | `simulation/*_features.py` | one module per structure-aware representation |
-| `simulation/regressors.py`, `hpo.py` | the regressor registry and its Optuna search spaces |
+| `simulation/regressors.py`, `hpo.py` | the regressors and their Optuna search spaces |
 | `simulation/acquisition.py` | greedy, expected improvement, random |
-| `simulation/pooling.py` | the `site:` and `delta:` transforms |
-| `simulation/data.py` | library loading, normalisation, the feature cache |
-| `simulation/cost_model.py` | per-scenario cost prediction, for scheduling |
-| `landscape/` | landscape covariates and the decorrelating library selector |
-| `run/` | the campaign runner, the preflight check and the feature encoders |
+| `simulation/pooling.py` | the `site:` and `delta:` transformations |
+| `simulation/data.py` | loading libraries, normalisation, the feature cache |
+| `simulation/cost_model.py` | cost prediction per scenario, used for scheduling |
+| `landscape/` | landscape covariates and the library selection |
+| `run/` | campaign runner, preflight check and feature encoders |
 | `run/campaign.py` | the entry point: `python -m mldex.run.campaign` |
-| `run/preflight.py` | which representations and regressors this environment can run |
-| `run/encode_esmc.py`, `esmc_layer_sweep.py` | ESM-C features and its read-out layer |
+| `run/preflight.py` | checks which representations and regressors the environment can run |
+| `run/encode_esmc.py`, `esmc_layer_sweep.py` | ESM-C features and the choice of read-out layer |
 
 ## tools/
 
-| script | what it does |
+| Program | What it does |
 |---|---|
-| `prepare_libraries.py` | ProteinGym download → the 16 named libraries, verified |
-| `build_campaign_grid.py` | the config files → a grid JSON |
-| `estimate_campaign.py` | what a grid will cost before you run it |
+| `prepare_libraries.py` | ProteinGym download → the 16 libraries, checked |
+| `build_campaign_grid.py` | config files → grid JSON |
+| `estimate_campaign.py` | estimated cost of a grid before you run it |
 | `mldex_reduce.py` | cycle logs → one row per campaign |
-| `mldex_estimators.py` | the estimators every table is built from, and a descriptive pass |
-| `mldex_final_tables.py` | the headline tables |
-| `mldex_extra_tables.py` | per-library detail behind each figure |
+| `mldex_estimators.py` | the estimators all tables are built from, plus a descriptive summary |
+| `mldex_final_tables.py` | the main tables |
+| `mldex_extra_tables.py` | per-library details |
 | `mldex_positive_results.py` | guidance premium, selection rules, recovery |
 | `mldex_config_guide.py` | the configuration guide, per budget |
-| `mldex_group_transfer.py` | the transfer gap under stricter grouping |
+| `mldex_group_transfer.py` | the transfer gap with stricter grouping |
+| `mldex_full_matrix_table.py` | success for every combination on every library |
 | `mldex_patience.py` | the patience-free arm |
-| `mldex_zeroshot_baseline.py` | the label-free comparator |
+| `mldex_zeroshot_baseline.py` | the zero-shot comparator |
 | `mldex_comparators.py` | comparators for the guidance premium, and bounds on selection |
-| `mldex_audit.py` | every headline number recomputed independently |
-| `mldex_inject_numbers.py` | derived CSVs → LaTeX macros |
-| `mldex_final_figures.py` | the main and supplementary figures |
-| `mldex_patience_figure.py`, `mldex_group_figure.py`, `mldex_full_matrix_figure.py` | the rest |
-| `export_figures.py` | both formats into one directory, under the paper's numbering |
+| `mldex_audit.py` | independent recomputation of the main numbers |
 
 ## Conventions
 
-- **The package is `mldex`, the project is MLDEx**, everywhere. Earlier working names were
-  retired and nothing carries them.
-- **Every script opens with the same header**: what it does, the project, how to cite it,
-  the licence. There are no other comments — rationale lives in docstrings, where `help()`
-  can reach it.
-- **Nothing large is tracked in git.** No CSV, parquet, npy, PDF or log.
-- **No plotting anywhere.** Neither the package, the scripts nor the analysis tools import
-  matplotlib, and the test suite runs without it.
+- The package is called `mldex` and the project MLDEx, everywhere. Earlier working names are
+  no longer used.
+- Every script starts with the same header: what it does, the project, how to cite it and
+  the licence. There are no other comments; explanations go in docstrings, where `help()`
+  can find them.
+- Large files are not tracked in git: no CSV, parquet, npy, PDF or log files.
+- No plotting. Neither the package, the scripts nor the analysis programs import
+  matplotlib, and the tests run without it.

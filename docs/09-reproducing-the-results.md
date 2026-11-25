@@ -1,20 +1,20 @@
-# 09 — Reproducing the results
+# 09 Reproducing the results
 
-Two routes. Almost everyone wants the first.
+There are two ways to do this. Almost everyone will want the first one.
 
-## Route A — from the archived run log (hours, one machine)
+## Option A: from the archived run log (a few hours on one machine)
 
-Every table and every figure in the paper is a deterministic function of the archived run log.
-No cluster, no GPU, no feature cache.
+Every table and figure in the paper is computed deterministically from the archived run log.
+You don't need a cluster, a GPU or the feature cache.
 
 ```bash
 # 1. environment
 bash scripts/00_install.sh && conda activate mldex
 
-# 2. the libraries (the reduction recomputes per-library thresholds from them)
+# 2. the libraries (the reduction step recomputes per-library thresholds from them)
 bash scripts/01_get_data.sh
 
-# 3. the run log, from Zenodo: 10.5281/zenodo.23320790
+# 3. the run log from Zenodo: 10.5281/zenodo.23320790
 #    unpack run_log/ into results/analysis_input/
 
 # 4. reduce, then analyse
@@ -28,22 +28,22 @@ Or, from the top of the repository:
 make reproduce
 ```
 
-**This has been verified.** Re-running the two stages on the archived log returns 90 of the
-91 derived files byte for byte; the 91st differs in the sixteenth significant digit of one
-bootstrap confidence bound, a floating-point summation-order artefact. The audit agrees with
-the reported values on all four headline estimates.
+We have tested this. Running the two steps on the archived log reproduces 90 of the 91
+derived files byte for byte. The last one differs in the 16th significant digit of one
+bootstrap confidence bound, which comes from the order of a floating-point sum. The audit
+matches the reported values for all four main estimates.
 
-**Figures are not part of this**, and are not part of this repository. No result depends on
-a plot and nothing in the chain imports matplotlib. Any figures accompanying the paper are a
-manuscript artefact.
+Figures are not produced here and their code is not part of this repository. None of the
+results depend on a plot, and nothing in the pipeline imports matplotlib. The figures in
+the paper were made separately for the manuscript.
 
-Two things do not rebuild from the log alone, and both ship with the archive:
+Two files can't be rebuilt from the log alone, and both are included in the archive:
 
-- `zeroshot.csv`, the label-free comparator, needs a cached language-model matrix. Set
+- `zeroshot.csv`, the zero-shot comparator, needs a cached language-model matrix. Set
   `MLDEX_RESCORE_ZEROSHOT=1` to recompute it from a cache you have built; otherwise the
   archived file is used.
 - `tables/landscape_covariates.csv` is computed from the libraries, and
-  `scripts/05_analysis.sh` computes it if it is missing.
+  `scripts/05_analysis.sh` creates it if it is missing.
 
 ### Checking the result
 
@@ -51,19 +51,19 @@ Two things do not rebuild from the log alone, and both ship with the archive:
 cat results/derived/final/AUDIT_report.json
 ```
 
-The audit recomputes every headline number independently of the tools that made the tables.
-It should report 557,143 campaigns in the log, 516,068 non-Gaussian-process, 365,563 analysed,
-16 landscapes, 28 representations, 0 duplicate run ids and 0 empty design cells.
+The audit recomputes all main numbers independently of the programs that made the tables.
+It should report 557,143 campaigns in the log, 516,068 without Gaussian process, 365,563
+analysed, 16 landscapes, 28 representations, 0 duplicate run IDs and 0 empty design cells.
 
-## Route B — from nothing (≈650,000 CPU-hours)
+## Option B: from scratch (about 650,000 CPU hours)
 
-Only if you intend to change the design. Read
-[06 — Running campaigns](06-running-campaigns.md) first, and run one shard before committing
-a large allocation.
+Only worth it if you want to change the design. Please read
+[06 Running campaigns](06-running-campaigns.md) first, and run a single shard before you
+commit a large allocation.
 
 ```bash
 python tools/build_campaign_grid.py --out config/campaign_mldex16.json
-python -m mldex.run.campaign --grid <grid> --encode-only --shard i/8   # ~694 GB of features
+python -m mldex.run.campaign --grid <grid> --encode-only --shard i/8   # about 694 GB of features
 
 # one shard per worker; each writes its own CSV and resumes from it
 MLDEX_SHARD=i/80 MLDEX_TIME_BUDGET_S=72000 bash scripts/03_run_campaign.sh config/campaign_mldex16_nongp.json
@@ -71,13 +71,13 @@ MLDEX_SHARD=i/80 MLDEX_TIME_BUDGET_S=72000 bash scripts/03_run_campaign.sh confi
 bash scripts/04_reduce.sh && bash scripts/05_analysis.sh
 ```
 
-How you schedule those 80 shards is yours — the runner does not care. It takes `--shard i/K`,
-stops cleanly when `--time-budget-s` is spent and exits **75**, and resumes from its own
-output CSV, which is all a batch scheduler needs. This repository ships no submission scripts:
-they were specific to the two clusters the published campaign ran on and would mislead
-anywhere else.
+How you schedule the 80 shards is up to you; the runner doesn't care. It takes
+`--shard i/K`, stops cleanly and exits with code 75 when `--time-budget-s` runs out, and
+resumes from its own output CSV, which is all a batch scheduler needs. We don't include
+submission scripts, because ours were written for the two clusters the published campaign
+ran on and wouldn't work elsewhere.
 
-The patience-free arm is a separate, much smaller campaign:
+The patience-free arm is a separate and much smaller campaign:
 
 ```bash
 for g in 10 20 50 100; do
@@ -86,22 +86,23 @@ for g in 10 20 50 100; do
 done
 ```
 
-## What will not reproduce exactly, and why
+## What won't reproduce exactly
 
-- **Wall-clock times.** `wall_s` is hardware. The cost-adjusted frontier (Figure 10) uses a
-  cost model calibrated on the published campaign's hardware, not on yours.
-- **The predecessor four-landscape corpus.** It set no global seed, and its initial-set draw
-  used a non-stable sort over a column that is a placeholder zero for most variants, so which
-  variants seeded a campaign depended on the numpy build. Re-running its selection on a
-  different build reproduced 2 of 54 cells. For that corpus the archived log, not the code,
-  was the primary artefact. **The campaign in this repository does not have that problem**:
-  a campaign is a function of `(config, seed)`, and a smoke test asserts it.
-- **Anything involving ESM-C from scratch.** The read-out layer is chosen per library on
-  held-out data. The chosen layers are frozen in `config/esmc_layers.json`; re-running the
-  sweep on different hardware may choose differently, and that is a legitimate source of
-  variation rather than a bug.
+- **Wall-clock times.** `wall_s` depends on the hardware. The cost-adjusted comparison
+  (Figure 10 in the paper) uses a cost model calibrated on the hardware of the published
+  campaign, not yours.
+- **The earlier four-landscape data set.** That code set no global seed, and its initial
+  draw used an unstable sort on a column that is a placeholder zero for most variants. Which
+  variants started a campaign therefore depended on the numpy build. Re-running its
+  selection on a different build reproduced only 2 of 54 cells, so for that data set the
+  archived log, not the code, is the reference. The campaign in this repository doesn't have
+  this problem: a campaign is fully determined by `(config, seed)`, and a smoke test checks
+  this.
+- **ESM-C features from scratch.** The read-out layer is chosen per library on held-out data.
+  The chosen layers are stored in `config/esmc_layers.json`, but re-running the layer search
+  on different hardware may pick a different layer. That is normal variation, not a bug.
 
-## The chain, as a diagram
+## Overview of the pipeline
 
 ```
 ProteinGym 1.3 ──► data/libraries/*.csv
@@ -116,5 +117,5 @@ ProteinGym 1.3 ──► data/libraries/*.csv
                                         results/derived/final/*.csv
 ```
 
-Anything past that line — figures, a paper — is built elsewhere and is not part of this
-repository.
+Anything after this point, such as figures or the paper itself, is made elsewhere and is not
+part of this repository.

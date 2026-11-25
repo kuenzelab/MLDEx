@@ -1,46 +1,47 @@
-# 03 — Data
+# 03 Data
 
-MLDEx benchmarks on 16 deep mutational scanning libraries from **ProteinGym release 1.3**.
-Nothing is re-measured, re-normalised or re-scored: a library CSV in this project is the
-ProteinGym assay CSV under a shorter filename, so any claim here can be checked against the
-upstream release directly.
+MLDEx uses 16 deep mutational scanning libraries from ProteinGym release 1.3. We did not
+re-measure, re-normalise or re-score anything. Each library CSV here is the ProteinGym
+assay CSV with a shorter file name, so you can check everything against the original
+release.
 
-## Getting it
+## Downloading
 
 ```bash
 bash scripts/01_get_data.sh
 ```
 
-Downloads three archives from Zenodo record [15293562](https://doi.org/10.5281/zenodo.15293562)
-(ProteinGym 1.3), verifies each MD5, unpacks them, and runs `tools/prepare_libraries.py`,
-which copies out the named assays and checks every variant count against
-`config/libraries.yaml`. A count that disagrees stops the script: it means the download is
-not release 1.3, and the library set was selected against 1.3.
+The script downloads three files from Zenodo record
+[15293562](https://doi.org/10.5281/zenodo.15293562) (ProteinGym 1.3), checks their MD5
+sums, unpacks them and runs `tools/prepare_libraries.py`. That program extracts the assays
+we use and compares each variant count with `config/libraries.yaml`. If a count doesn't
+match, the script stops, because it means the download is not release 1.3, and the library
+set was chosen based on 1.3.
 
-| archive | MD5 |
+| File | MD5 |
 |---|---|
 | `DMS_ProteinGym_substitutions.zip` | `ca1a4d46941ef33cc972245347118c7d` |
 | `DMS_substitutions.csv` | `c434631737013fceb56efc98056151e0` |
 | `ProteinGym_AF2_structures.zip` | `442881616899de02cd1c1b0a57badd37` |
 
-## Layout
+## Folder layout
 
 ```
 data/
-├── libraries/     <NAME>.csv  — mutant, mutated_sequence, DMS_score, DMS_score_bin
-├── structures/    <NAME>.pdb  — AlphaFold2, needed only by structure-based representations
-└── raw/           the untouched download, kept so the derivation can be re-checked
+├── libraries/     <NAME>.csv   columns: mutant, mutated_sequence, DMS_score, DMS_score_bin
+├── structures/    <NAME>.pdb   AlphaFold2 models, only needed by structure-based representations
+└── raw/           the original download, kept so the preparation can be checked again
 ```
 
-Override the root with `MLDEX_DATA_DIR` (libraries) and `MLDEX_PDB_DIR` (structures). Neither
-directory is tracked in git.
+You can change the locations with `MLDEX_DATA_DIR` (libraries) and `MLDEX_PDB_DIR`
+(structures). Neither folder is tracked in git.
 
 ## The 16 libraries
 
-"Targets" is the number of variants in the top 0.1 percentile — the primary endpoint. It is
-what a campaign is searching for, and it is as low as 3.
+"Targets" is the number of variants in the top 0.1 percentile, which is the primary
+endpoint, i.e. what a campaign is trying to find. Some libraries have as few as 3.
 
-| library | ProteinGym assay | type | variants | top-0.1% targets |
+| Library | ProteinGym assay | Type | Variants | Top-0.1% targets |
 |---|---|---|---|---|
 | AAV2 | `CAPSD_AAV2S_Sinai_2021` | combinatorial | 42,328 | 43 |
 | BLAT | `BLAT_ECOLX_Firnberg_2014` | substitution | 4,783 | 11 |
@@ -59,21 +60,21 @@ what a campaign is searching for, and it is as low as 3.
 | STAB2 | `HECD1_HUMAN_Tsuboyama_2023_3DKM` | combinatorial | 5,586 | 6 |
 | YAP1 | `YAP1_HUMAN_Araya_2012` | substitution | 10,075 | 11 |
 
-1,613,795 variants in total, spanning 2,638 to 536,962 — a 200-fold range, deliberately.
-
+Together that is 1,613,795 variants. Library sizes range from 2,638 to 536,962, a 200-fold
+range, which was intentional.
 
 ## Features
 
-A campaign never reads a library CSV in its inner loop. Each `(library, representation)` pair
-is encoded once into a cached matrix and every campaign over that pair memory-maps it:
+Campaigns never read the library CSVs inside the loop. Each `(library, representation)`
+pair is encoded once into a cached matrix, and every campaign using that pair memory-maps
+it:
 
 ```
 cache/<LIBRARY>__<representation>.X.npy
 ```
 
-All 448 pairs together are about 694 GB, which is why the cache is built as a separate,
-shardable step (`--encode-only`) and never shipped. Cheap representations — one-hot, BLOSUM,
-Georgiev, Kidera, physicochemical — are regenerated in seconds and need nothing but the CSV.
-Language-model and structure-based features need a GPU and the relevant checkpoint; see
-[06 — Running campaigns](06-running-campaigns.md).
-
+The 448 pairs take up about 694 GB in total, so the cache is built in a separate step that
+can be sharded (`--encode-only`), and it is not distributed. The cheap representations
+(one-hot, BLOSUM, Georgiev, Kidera, physicochemical) are rebuilt in seconds from the CSV
+alone. Language-model and structure-based features need a GPU and the right checkpoint; see
+[06 Running campaigns](06-running-campaigns.md).

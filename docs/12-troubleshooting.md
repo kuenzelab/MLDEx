@@ -1,82 +1,83 @@
-# 12 — Troubleshooting
+# 12 Troubleshooting
 
-## Install
+## Installation
 
 **`TypeError: unsupported operand type(s) for |: 'type' and 'NoneType'`**
-Python 3.9 or 3.10. The package uses PEP 604 unions and needs **3.11 or newer**. You are
-almost certainly in `base` rather than in the `mldex` environment.
+You are on Python 3.9 or 3.10. The package uses PEP 604 union types and needs 3.11 or newer.
+Most likely you are in the `base` environment instead of `mldex`.
 
 **`ModuleNotFoundError: No module named 'mldex'`**
-Either `pip install -e .` was not run, or you are running a script from `tools/` without
-`PYTHONPATH=src`. The `scripts/` drivers set it for you.
+Either `pip install -e .` hasn't been run, or you are running something from `tools/`
+without `PYTHONPATH=src`. The scripts in `scripts/` set this for you.
 
-**`conda env create` takes forever or fails to solve.** Use `mamba env create` with the same
-file. If it still fails, the usual culprit is a channel priority set to `strict` against a
-pinned CUDA build.
+**`conda env create` takes forever or can't solve the environment.** Try `mamba env create`
+with the same file. If that also fails, the usual cause is strict channel priority combined
+with a pinned CUDA build.
 
 ## Data
 
 **`wrong ProteinGym release?`**
-`tools/prepare_libraries.py` checks each library's variant count against
-`config/libraries.yaml` and refuses a mismatch. The library set was selected against
-**release 1.3**, and a later release renumbers assays. Re-download from the pinned Zenodo
-record rather than from the project's latest link. `--allow-count-mismatch` overrides the
-check; do not use it for anything you intend to compare against the published corpus.
+`tools/prepare_libraries.py` compares each library's variant count with
+`config/libraries.yaml` and stops if they differ. The libraries were selected from release
+1.3, and later releases renumber the assays. Download from the pinned Zenodo record rather
+than the project's "latest" link. `--allow-count-mismatch` skips the check, but don't use it
+for anything you want to compare with the published data.
 
 **`structure <NAME>.pdb not found`**
-Only the structure-based representations need it. Everything else runs.
+Only the structure-based representations need it. Everything else will still run.
 
 ## Campaigns
 
-**A representation is silently missing from the output.**
-It was *skipped*, not failed — its dependency or checkpoint is absent. This is deliberate for
-a half-million-campaign job, and it is why `--preflight` exists. Run it before anything long:
+**A representation is missing from the output without any error.**
+It was skipped because its dependency or checkpoint is missing. For a job with half a million
+campaigns this is intentional, and it's the reason `--preflight` exists. Run it before
+anything long:
 
 ```bash
 python -m mldex.run.campaign --grid <grid> --preflight
 ```
 
-**Workers are OOM-killed.**
-Almost always the feature-matrix cache: the widest matrix is ~19 GB, and each worker holds
-several. Lower the bound before lowering parallelism:
+**Workers get OOM-killed.**
+This is nearly always the feature-matrix cache. The largest matrix is about 19 GB and each
+worker keeps several in memory. Lower the cache size before you reduce parallelism:
 
 ```bash
 MLDEX_MATRIX_CACHE_MAX=2 python -m mldex.run.campaign ...
 ```
 
 Sub-sharding makes this worse, because sub-shards lose the `(library, representation)`
-grouping that keeps a small cache hitting. Lower the bound further for sub-shards.
+grouping that lets a small cache work well. Use an even lower value for sub-shards.
 
-**The runner exits 75.**
-That is not an error. It means `--time-budget-s` was reached before the grid was finished.
-Re-running the same command resumes: a campaign's `run_id` is its configuration, so the
-runner drops what is already in the output CSV and continues. Under a batch scheduler, treat
-75 as "requeue me" and any other non-zero exit as a real failure.
+**The runner exits with code 75.**
+That's not an error. It means `--time-budget-s` ran out before the grid was finished. Run the
+same command again to resume: a campaign's `run_id` is its configuration, so the runner
+skips everything already in the output CSV. On a batch scheduler, treat 75 as "requeue" and
+any other non-zero code as a real failure.
 
-**A campaign is running far longer than its neighbours.**
-Cost is dominated by library size × representation width, so GB1pairs or HIS7 against a
-language model is genuinely orders of magnitude slower than GCN4 against one-hot. Use
-`MLDEX_RUN_TIMEOUT_S` to abandon a single campaign, and shard by measured work rather than by
-scenario count.
+**One campaign takes much longer than the others.**
+Cost depends mainly on library size times representation width, so GB1pairs or HIS7 with a
+language model really is orders of magnitude slower than GCN4 with one-hot. Use
+`MLDEX_RUN_TIMEOUT_S` to give up on a single campaign, and split shards by expected work
+rather than by number of scenarios.
 
-**The tail of a sweep takes far longer than the average suggested.**
-Expected. The tail is the expensive runs by construction — cost is dominated by library size
-× representation width — so any budget extrapolated from the runs that finished first is too
-small. Size the tail from the per-run worst case, not from the mean of what completed.
+**The last part of a sweep takes much longer than the average suggested.**
+That's expected. The runs that finish last are the expensive ones, so any estimate based on
+the runs that finished first is too low. Estimate the remaining time from the worst-case
+runs, not from the average of what has finished.
 
 ## Analysis
 
 **`ModuleNotFoundError: No module named 'mldex_estimators'`**
-`tools/mldex_final_tables.py` imports it from its own directory. Run it from the repository
+`tools/mldex_final_tables.py` imports it from its own folder. Run it from the repository
 root, or use `scripts/05_analysis.sh`.
 
-**The audit disagrees with a number in the paper.**
-Take it seriously — that is what it is for. It has happened, and the cause was the audit
-pooling the random arm and using marginal means where the reported figure used matched
-cells. One of the two is wrong, and it is not always the reported one.
+**The audit doesn't agree with a number in the paper.**
+Please take this seriously; it's what the audit is for. It has happened before: the audit
+pooled the random arm and used marginal means, while the reported number used matched cells.
+In that situation one of the two is wrong, and it isn't always the reported one.
 
-## Still stuck
+## Still stuck?
 
-Open an issue at <https://github.com/Zadak-H/mldex/issues> with the command, the full
-traceback, your Python and package versions, and which of the two routes in
-[09 — Reproducing the results](09-reproducing-the-results.md) you were following.
+Please open an issue at <https://github.com/Zadak-H/mldex/issues> and include the command,
+the full traceback, your Python and package versions, and which of the two options in
+[09 Reproducing the results](09-reproducing-the-results.md) you were following.

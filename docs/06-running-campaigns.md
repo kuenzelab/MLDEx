@@ -1,35 +1,36 @@
-# 06 — Running campaigns
+# 06 Running campaigns
 
-## Before you start: what it costs
+## Cost
 
-The published campaign is **516,096 designed scenarios** and cost about **650,000 CPU-hours**,
-roughly 1.7 CPU-hours per campaign. That is not a laptop job. Most readers want
-[09 — Reproducing the results](09-reproducing-the-results.md), which starts from the archived run
-log and needs no campaign at all.
+The published campaign has 516,096 designed scenarios and took about 650,000 CPU hours,
+roughly 1.7 CPU hours per campaign. This is not something to run on a laptop. Most people
+will want [09 Reproducing the results](09-reproducing-the-results.md) instead, which starts
+from the archived run log and doesn't run any campaigns.
 
-If you do want to run one, size it first:
+If you do want to run campaigns, estimate the cost first:
 
 ```bash
 python tools/estimate_campaign.py
 python -m mldex.run.campaign --grid config/campaign_mldex16_nongp.json --estimate
 ```
 
-Cost is dominated by **library size × representation width**, not by the regressor. GB1pairs
-(536,962 variants) against a language model is three orders of magnitude more expensive than
-GCN4 (2,638) against one-hot. A grid that looks balanced in scenarios is wildly unbalanced in
-time, and that is the single biggest practical trap in this benchmark.
+Cost depends mostly on library size times representation width, much less on the regressor.
+GB1pairs (536,962 variants) with a language model costs about a thousand times more than
+GCN4 (2,638) with one-hot. A grid that is balanced in number of scenarios can therefore be
+very unbalanced in run time, and in our experience this is the biggest practical problem
+when running the benchmark.
 
 ## Running
 
 ```bash
 bash scripts/03_run_campaign.sh                                    # the published grid
-bash scripts/03_run_campaign.sh config/campaign_demo.json out.csv  # something small
+bash scripts/03_run_campaign.sh config/campaign_demo.json out.csv  # a small grid
 ```
 
-The script runs a preflight, prints an estimate, and asks before starting. Set `MLDEX_YES=1`
-to skip the prompt in a batch job.
+The script runs the preflight check, prints a cost estimate and asks for confirmation before
+it starts. In a batch job, set `MLDEX_YES=1` to skip the prompt.
 
-Underneath it is one command:
+Under the hood it is a single command:
 
 ```bash
 python -m mldex.run.campaign \
@@ -38,23 +39,24 @@ python -m mldex.run.campaign \
     --n-jobs -1 --n-cycles 40
 ```
 
-| flag | effect |
+| Flag | Effect |
 |---|---|
-| `--preflight` | report which representations and regressors this environment can run |
-| `--estimate` | scenario count and projected cost; runs nothing |
+| `--preflight` | list which representations and regressors this environment can run |
+| `--estimate` | number of scenarios and expected cost, without running anything |
 | `--encode-only` | build the feature cache and stop |
-| `--no-precompute` | trust the existing cache, skip validation |
-| `--shard i/K` | run shard *i* of *K*, into its own CSV |
-| `--time-budget-s N` | stop cleanly after N seconds and exit **75** |
-| `--merge` | concatenate the shard CSVs into one |
+| `--no-precompute` | use the existing cache without checking it |
+| `--shard i/K` | run shard *i* of *K* into its own CSV |
+| `--time-budget-s N` | stop cleanly after N seconds and exit with code 75 |
+| `--merge` | combine the shard CSVs into one file |
 | `--summarize` | marginal success rates from a finished CSV |
 
-## Always preflight
+## Always run the preflight
 
-A representation whose dependency or checkpoint is missing is **skipped, not failed**. That
-is the right behaviour for a 500,000-campaign job — one missing checkpoint should not lose a
-week — but it means a campaign started without a preflight can quietly return a smaller
-design than the grid describes, and nothing tells you until the analysis has holes in it.
+If a representation's dependency or checkpoint is missing, it is skipped rather than
+treated as an error. For a job with 500,000 campaigns that is what you want, since one
+missing checkpoint shouldn't cost you a week. But it also means that a campaign started
+without a preflight can end up with fewer representations than the grid, and you won't
+notice until the analysis has gaps.
 
 ```bash
 python -m mldex.run.campaign --grid config/campaign_mldex16_nongp.json --preflight
@@ -62,81 +64,86 @@ python -m mldex.run.campaign --grid config/campaign_mldex16_nongp.json --preflig
 
 ## Encoding is a separate step
 
-A campaign never featurises in its inner loop. Each `(library, representation)` pair is
-encoded once into `cache/<LIBRARY>__<representation>.X.npy` and memory-mapped by every
-campaign that needs it. All 448 pairs are about **694 GB**, so the cache is built as its own
-shardable, GPU-side step:
+Campaigns don't compute features inside the loop. Each `(library, representation)` pair is
+encoded once into `cache/<LIBRARY>__<representation>.X.npy`, which every campaign that
+needs it memory-maps. The 448 pairs together are about 694 GB, so the cache is built in its
+own step, which can be sharded and runs on the GPU:
 
 ```bash
 python -m mldex.run.campaign --grid <grid> --encode-only --shard 0/8
 ```
 
-ESM-C is encoded from its own environment, because its dependencies cannot coexist with the
-sweep environment (see [01 — Installation](01-installation.md)). Its read-out layer is chosen
-per library on held-out Spearman **before** any campaign runs — a layer tuned on campaign
-outcomes would be a selection effect — and the chosen layers are frozen in
-`config/esmc_layers.json`.
+ESM-C features are encoded in their own environment, since its dependencies can't be
+installed alongside the main ones (see [01 Installation](01-installation.md)). Its read-out
+layer is chosen per library based on held-out Spearman correlation before any campaign is
+run. Choosing it based on campaign outcomes would introduce a selection effect. The chosen
+layers are stored in `config/esmc_layers.json`.
 
-## Resuming, and running many at once
+## Resuming and running in parallel
 
-Resumption needs no state beyond the output CSV. A campaign's `run_id` is its configuration,
-so on start-up the runner reads the CSV, drops the scenarios already in it, and runs the rest.
-Interrupt it, re-run the same command, and it continues. Results are flushed every
-`--chunk-size` scenarios (default 64), so a kill loses at most that much work.
+Resuming needs nothing except the output CSV. Since a campaign's `run_id` is its
+configuration, the runner reads the CSV at start-up, skips the scenarios already in it and
+runs the rest. If you interrupt it, run the same command again and it carries on. Results
+are written every `--chunk-size` scenarios (64 by default), so if the job is killed you
+lose at most that many.
 
-That is also the whole of the parallelism story. `--shard i/K` splits the grid K ways, each
-shard writing its own CSV; `--time-budget-s` makes a shard stop cleanly before a deadline and
-exit **75**, meaning "not finished, run me again". Any scheduler that can re-submit on exit
-75 and treat other non-zero exits as failures will drive the whole campaign:
+Parallelism works the same way. `--shard i/K` splits the grid into K parts, each writing its
+own CSV. With `--time-budget-s`, a shard stops cleanly before its time limit and exits with
+code 75, which means "not finished, please run again". Any scheduler that resubmits jobs on
+exit code 75 and treats other non-zero codes as failures can run the whole campaign:
 
 ```bash
 MLDEX_SHARD=3/80 MLDEX_TIME_BUDGET_S=72000 bash scripts/03_run_campaign.sh
 ```
 
-`--merge` concatenates the shard CSVs at the end.
+At the end, `--merge` combines the shard CSVs.
 
-**Shard by work, not by scenario count.** An even split of scenarios is a wildly uneven split
-of time, because cost is dominated by library size × representation width. Sort the grid by
-predicted cost — `mldex.simulation.cost_model` does the prediction — and deal the expensive
-scenarios out first, or some shards will finish in an hour and others in a week.
+**Split shards by work, not by number of scenarios.** Splitting the scenarios evenly gives
+very uneven run times, because cost depends on library size times representation width.
+Sort the grid by predicted cost (`mldex.simulation.cost_model` does the prediction) and
+hand out the expensive scenarios first. Otherwise some shards finish in an hour and others
+take a week.
 
-This repository ships no submission scripts. The ones the published campaign used were
-specific to two particular clusters, their partitions and their accounts, and would mislead
-anywhere else.
+We don't include any job submission scripts. The ones used for the published campaign were
+written for two specific clusters, with their own partitions and accounts, and wouldn't be
+useful elsewhere.
 
 ## Memory
 
-Each worker is pinned to one BLAS/OMP thread, so *N* workers pack onto *N* cores. The thing
-that actually kills jobs is the **feature-matrix cache**: a worker holds recently used
-matrices, and the widest (GB1pairs against a language model) is ~19 GB each. Workers are
-scheduled grouped by `(library, representation)` so a small cache still hits nearly always:
+Each worker uses a single BLAS/OpenMP thread, so *N* workers fit on *N* cores. What usually
+kills jobs is the feature-matrix cache: each worker keeps recently used matrices in memory,
+and the largest ones (GB1pairs with a language model) are about 19 GB each. Workers are
+scheduled grouped by `(library, representation)`, so even a small cache almost always hits:
 
 ```bash
 MLDEX_MATRIX_CACHE_MAX=2 python -m mldex.run.campaign ...
 ```
 
-Lower it first when workers are being OOM-killed. Lowering `--n-jobs` is the blunter fix.
+If workers are being OOM-killed, lower this first. Reducing `--n-jobs` also works but
+costs more throughput.
 
-Predicting over the unlabelled pool uses a lazy block-wise view of the memmap rather than
-fancy-indexing it, which would materialise a full in-RAM copy per worker.
+Predictions over the unlabelled variants read the memory-mapped matrix block by block. Fancy
+indexing would make a full copy in RAM for every worker.
 
 ## Output
 
-One long CSV, one row per cycle per campaign, with the campaign's identity and final outcome
-denormalised onto every row. Trajectories and end states both come out of this one file, which
-is why the whole corpus is a single table rather than a directory of per-run files.
+The output is one long CSV with one row per cycle per campaign. Each row also contains the
+campaign's settings and final outcome, so trajectories and end results both come from the
+same file. That's why the full data set is a single table rather than a folder of per-run
+files.
 
-## What the campaign cost, and where it went wrong
+## Lessons from the published campaign
 
-Worth knowing before you spend anything:
+Some things we learned the hard way:
 
-- **Preflight, always.** A missing checkpoint silently shrinks the design.
-- **A pilot shard before the full allocation.** The published campaign found two bugs that
-  way — a `--shard` argument that was parsed but never passed through, so every worker ran
-  the whole grid; and a memmap that was fancy-indexed into a 19 GB in-RAM copy per worker.
-  Both would have been far more expensive at full scale.
-- **Size the tail from the per-run worst case.** The tail of a sweep is the expensive runs by
-  construction, so a budget extrapolated from the runs that finished first is always too
+- **Always run the preflight.** A missing checkpoint quietly shrinks the design.
+- **Run a pilot shard before using the full allocation.** This caught two bugs in our
+  campaign: a `--shard` argument that was parsed but never passed on, so every worker ran
+  the whole grid, and a memmap that was fancy-indexed into a 19 GB copy in RAM for each
+  worker. Both would have been far more expensive at full scale.
+- **Estimate the end of the run from the worst-case runs.** The last runs to finish are
+  the expensive ones, so a budget based on the runs that finished first will always be too
   small.
 
-Next: [07 — Analysis](07-analysis.md) turns these logs into one row per campaign.
+Next: [07 Analysis](07-analysis.md) explains how these logs are turned into one row per
+campaign.
