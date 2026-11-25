@@ -26,7 +26,7 @@ families:
 n_levels: 28
 
 # esmc_600m is a level of the design and is EXCLUDED from the separability claim
-# (preregistration.md 3.4): its read-out layer was chosen on held-out data while every other
+# (pre-registration section 3.4): its read-out layer was chosen on held-out data while every other
 # language model enters with its conventional read-out, so any comparison involving it is
 # between a tuned level and untuned ones.
 excluded_from_separability_claim: [esmc_600m]

@@ -122,7 +122,7 @@ def main():
     ap.add_argument("--acquisition", default="greedy")
     ap.add_argument("--include-esmc", action="store_true",
                     help="keep ESM-C. Excluded by default: its read-out layer was tuned per "
-                         "library and no other model's was (preregistration section 3.4).")
+                         "library and no other model's was (pre-registration section 3.4).")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     E = args.endpoint

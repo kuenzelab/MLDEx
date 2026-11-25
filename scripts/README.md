@@ -17,7 +17,7 @@ The first time, run them in order:
 
 There are no plotting or cluster scripts. `03_run_campaign.sh` handles sharding and
 resuming itself, so you use the same command on a single machine and on a cluster. See
-[docs/06-running-campaigns.md](../docs/06-running-campaigns.md).
+[docs/campaigns.md](../docs/campaigns.md).
 
 The same steps are also available as make targets, e.g. `make demo`, `make analysis` or
 `make reproduce`.
@@ -33,4 +33,4 @@ The same steps are also available as make targets, e.g. `make demo`, `make analy
 | `MLDEX_YES=1` | skip the confirmation prompts (useful for batch jobs) |
 | `MLDEX_RESCORE_ZEROSHOT=1` | recompute the zero-shot comparator instead of using the archived one |
 
-All options are described in [docs/05-configuration.md](../docs/05-configuration.md).
+All options are described in [docs/campaigns.md](../docs/campaigns.md).

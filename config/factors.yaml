@@ -33,5 +33,5 @@ hpo:
 
 endpoint:
   primary: fraction_of_library_maximum   # 0.95 x max, the published convention
-  secondary: percentile                  # reported alongside; see preregistration.md
+  secondary: percentile                  # reported alongside; see the pre-registration
   percentile: 0.001

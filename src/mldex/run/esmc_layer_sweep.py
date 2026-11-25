@@ -27,7 +27,7 @@ cell and the factor stops being one level of the design.
 **Declared as an asymmetry, not hidden.** Every other language model enters the design with
 its conventional read-out and no search. ESM-C entering with a tuned one makes any
 comparison involving it a tuned-versus-untuned contrast, which is why
-preregistration.md 3.4 excludes ESM-C from the separability claim. This script does not
+pre-registration section 3.4 excludes ESM-C from the separability claim. This script does not
 change that; it makes the tuning explicit and reproducible.
 
 RUN THIS IN THE ESM-C ENVIRONMENT (envs/esmc), on a GPU node. It writes

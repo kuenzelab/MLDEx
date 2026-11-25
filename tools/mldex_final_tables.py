@@ -16,7 +16,7 @@ from ``mldex_reduce.py`` and writes CSVs to ``results/derived/final/`` that
 statsmodels but without matplotlib.
 
 Population (all stated in the paper's Methods)
-    * gaussian_process excluded: dropped mid-campaign (preregistration section 5), 63.7%
+    * gaussian_process excluded: dropped mid-campaign (pre-registration section 5), 63.7%
       coverage, uneven by library.
     * Runs whose starting set already holds a primary-endpoint target are excluded. The
       uniform seed draw removes only variants at or above 0.95 of the maximum, so at the

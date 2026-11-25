@@ -220,7 +220,7 @@ def _select_start(y, ddg, cfg, rng, target):
 def _resolve_trials(cfg, model: str) -> int:
     """Optuna trials for this run, under the configured tuning protocol.
 
-    `per_search_space` is the pre-registered default (preregistration.md 3.3): the
+    `per_search_space` is the pre-registered default (pre-registration section 3.3): the
     allocation scales with the number of hyperparameters the model actually tunes, so the
     levels of the regressor factor are searched equally. `flat` reproduces the published
     corpus, where every regressor got the same 20 trials regardless of search-space size and

@@ -30,7 +30,7 @@ source:
 #   epistasis      combinatorial -> computed; substitution -> null (never a default)
 #   site:/delta:   combinatorial -> cap at n_sites; substitution -> length-dependent
 #   seeding        does NOT branch on type -- one uniform rule for all 16, fixed in
-#                  preregistration.md 3.2 and recorded there rather than left open
+#                  pre-registration section 3.2 and recorded there rather than left open
 # ---------------------------------------------------------------------------------------
 
 libraries:

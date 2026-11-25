@@ -27,6 +27,4 @@ data/
 To keep the data somewhere else, set `MLDEX_DATA_DIR` (libraries) and `MLDEX_PDB_DIR`
 (structures).
 
-More on where the data come from, including the libraries we wanted but which are not part
-of release 1.3, is in [docs/03-data.md](../docs/03-data.md) and
-[docs/library-verification.md](../docs/library-verification.md).
+Download details, MD5 sums and common problems are in [docs/setup.md](../docs/setup.md).

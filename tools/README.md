@@ -39,4 +39,4 @@ are not needed to run campaigns or compute the results.
 We don't copy any numbers by hand. Every value is written by one of these programs into
 `results/derived/final/` and read from there. If you need a number that none of them
 produces yet, please add it to the relevant program instead of computing it separately.
-See [docs/07-analysis.md](../docs/07-analysis.md).
+See [docs/reproduce.md](../docs/reproduce.md).

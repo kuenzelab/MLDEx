@@ -33,5 +33,5 @@ cat <<MSG
 
 The demo is a shape check, not a result: one library, two cheap representations, two
 regressors, one seed. Expect greedy acquisition to find the target and random not to.
-The published corpus is 557,143 campaigns; see docs/09-reproducing-the-results.md.
+The published corpus is 557,143 campaigns; see docs/reproduce.md.
 MSG
